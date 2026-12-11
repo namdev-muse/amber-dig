@@ -1,5 +1,27 @@
 # The Amber Dig — devlog
 
+## v0.2.0 — M2 level craft (2026-12-12)
+
+Twelve dig sites, one real difficulty curve.
+
+- **9 new hand-crafted digs** (D4–D12): a crocodile jaw, a turtle, a
+  nautilus coil, a ribcage, a sea scorpion, an antlered elk skull, a
+  whale spine, a dragonfly and a mammoth — grids grow 8×6 → 12×10,
+  fossil counts 11 → 29, and deduction pars rise strictly from Dig 3
+  on: 18, 19, 23, 28, 33, 35, 39, 43, 45, 46. Each dig has its own
+  identity, hint and seed clues; scattered loose bones break up the
+  barren patches so late digs can't be flood-opened in a few chisels.
+- **Pars certified by the deduction bot**, not by formula: the bot
+  clears every dig at exactly par, uncracked, solving constraints
+  over the public clue state only. Random (0/500 per dig),
+  always-brush, always-chisel and always-pin bots fail all 12.
+- **M4 seeds planted**: each late dig's layout marks its future
+  amber cell and threatened row in the level data (still locked in
+  the UI as `?` chips until M4).
+- Tests: smoke 205/205, bot 96/96, render-check + tail-check +
+  screenshots green locally; live FUN playtest on a spread of digs
+  (see the sprint run log).
+
 ## v0.1.0 — M1 core (2026-12-12)
 
 First dig season. Game #40, the second 3D game of the loop, chained
