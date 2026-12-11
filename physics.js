@@ -1,4 +1,4 @@
-// The Amber Dig v0.1.0 — pure deterministic sim (no DOM, no Three.js,
+// The Amber Dig v0.2.0 — pure deterministic sim (no DOM, no Three.js,
 // no Math.random). One readable verb: work a covered earth block with
 // the selected tool. A brushed block shows a number clue: how many of
 // its 8 neighbouring cells hold fossil bone. The fossil is an authored
@@ -44,7 +44,7 @@
 // solving over the public clue state only — it never peeks at the
 // buried layout), never by formula.
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 export const TOOLS = ['brush', 'chisel', 'mark', 'strut'];
 export const MAX_CRACKS = 2;
@@ -81,6 +81,87 @@ export const LEVELS = [
     fossil: cells([[3, 1], [4, 1], [5, 2], [5, 3], [4, 4], [3, 4], [2, 3], [3, 2], [4, 2], [6, 4], [6, 5]]),
     amber: [], seeds: cells([[1, 1], [7, 4], [0, 5]]),
     tools: null, caveIn: null, struts: 0,
+  },
+  {
+    id: 4, name: 'The Long Jaw', creature: 'a crocodile, jaw agape',
+    w: 8, h: 6, budget: 23, par: 19, // par certified by deduction bot (tests)
+    hint: 'A long jaw hides in the sand. Work the edges first — the numbers along the snout will tell you where the teeth sit.',
+    fossil: cells([[3,1],[4,1],[2,2],[3,2],[4,2],[5,2],[6,2],[2,3],[6,3],[0,4],[7,0]]),
+    amber: [], seeds: cells([[1,1],[5,4]]),
+    tools: null, caveIn: null, struts: 0,
+    // M4 seeds (locked until M4): future amber (4,2) snout tip; threatened row y=2 (jaw line)
+  },
+  {
+    id: 5, name: 'Turtle in the Sand', creature: 'a turtle, shell down',
+    w: 9, h: 6, budget: 27, par: 23, // par certified by deduction bot (tests)
+    hint: 'A dome of shell, four flippers tucked under. Read the curve of the numbers — the shell edge is where the count drops.',
+    fossil: cells([[3,1],[4,1],[5,1],[2,2],[3,2],[4,2],[5,2],[6,2],[3,3],[4,3],[5,3],[4,4],[0,3]]),
+    amber: [], seeds: cells([[2,0],[7,3]]),
+    tools: null, caveIn: null, struts: 0,
+    // M4 seeds (locked until M4): future amber (4,2) shell crown; threatened row y=2
+  },
+  {
+    id: 6, name: 'The Nautilus Turn', creature: 'a nautilus, coiled tight',
+    w: 9, h: 7, budget: 32, par: 28, // par certified by deduction bot (tests)
+    hint: 'The coil turns back on itself — a number that counts the outer ring says nothing about the chamber inside. Brush the coil, not the corners.',
+    fossil: cells([[2,1],[3,1],[4,1],[5,1],[6,2],[6,3],[5,4],[4,4],[3,4],[3,3],[4,3],[0,5],[8,1],[8,5]]),
+    amber: [], seeds: cells([[1,2],[7,4]]),
+    tools: null, caveIn: null, struts: 0,
+    // M4 seeds (locked until M4): future amber (4,3) inner chamber; threatened row y=4
+  },
+  {
+    id: 7, name: 'Ribcage of the Dunes', creature: 'a ribcage, half-buried',
+    w: 10, h: 7, budget: 37, par: 33, // par certified by deduction bot (tests)
+    hint: 'Spine down the middle, ribs fanning out. A rib is a thin line — one wrong chisel and the cage is cracked.',
+    fossil: cells([[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[2,2],[3,2],[5,2],[6,2],[3,3],[5,3],[2,4],[3,4],[5,4],[6,4],[0,5],[9,1],[0,0],[9,5],[0,2]]),
+    amber: [], seeds: cells([[3,0],[7,3]]),
+    tools: null, caveIn: null, struts: 0,
+    // M4 seeds (locked until M4): future amber (4,3) spine joint; threatened row y=3
+  },
+  {
+    id: 8, name: 'The Sea Scorpion', creature: 'a sea scorpion, tail curled',
+    w: 10, h: 8, budget: 39, par: 35, // par certified by deduction bot (tests)
+    hint: 'The tail curls over the body and the claws reach wide. The sting is at the tip — find it by the numbers, never by guessing.',
+    fossil: cells([[4,3],[5,3],[4,4],[5,4],[4,5],[5,5],[6,2],[7,1],[8,1],[8,0],[3,3],[2,4],[6,3],[7,4],[0,6],[9,3],[0,1],[2,7],[9,6]]),
+    amber: [], seeds: cells([[6,0],[3,6]]),
+    tools: null, caveIn: null, struts: 0,
+    // M4 seeds (locked until M4): future amber (8,0) stinger tip; threatened row y=4
+  },
+  {
+    id: 9, name: 'Antlered Skull', creature: 'an elk skull, antlers wide',
+    w: 11, h: 8, budget: 43, par: 39, // par certified by deduction bot (tests)
+    hint: 'Two antlers, one skull. The tines branch — follow each fork with a brush before you trust a chisel anywhere near it.',
+    fossil: cells([[5,3],[4,4],[5,4],[6,4],[5,5],[4,3],[3,2],[2,2],[2,1],[1,1],[6,3],[7,2],[8,2],[8,1],[9,1],[0,6],[10,3],[0,0],[10,6],[0,3],[1,6]]),
+    amber: [], seeds: cells([[3,0],[6,6]]),
+    tools: null, caveIn: null, struts: 0,
+    // M4 seeds (locked until M4): future amber (5,4) skull; threatened row y=4
+  },
+  {
+    id: 10, name: "The Whale's Spine", creature: 'a whale, beached long ago',
+    w: 11, h: 9, budget: 47, par: 43, // par certified by deduction bot (tests)
+    hint: 'Eight vertebrae in a row, ribs above and below. The spine is a straight line — the ribs are where the counting gets honest.',
+    fossil: cells([[1,4],[2,4],[3,4],[4,4],[5,4],[6,4],[7,4],[8,4],[2,3],[3,3],[5,3],[6,3],[2,5],[3,5],[5,5],[6,5],[9,4],[0,1],[10,7],[0,0],[10,0],[5,0],[5,8],[0,8],[10,2],[0,6],[5,2],[8,8]]),
+    amber: [], seeds: cells([[0,3]]),
+    tools: null, caveIn: null, struts: 0,
+    // M4 seeds (locked until M4): future amber (9,4) skull; threatened row y=4
+  },
+  {
+    id: 11, name: 'Dragonfly in Amber', creature: 'a dragonfly, wings spread',
+    w: 12, h: 9, budget: 49, par: 45, // par certified by deduction bot (tests)
+    hint: 'Four wings, one thin body. The wings are gossamer lines of bone — brush along them and the numbers will trace the veins.',
+    fossil: cells([[5,2],[5,3],[5,4],[5,5],[5,6],[5,7],[4,3],[3,2],[2,2],[6,3],[7,2],[8,2],[4,5],[3,6],[2,6],[6,5],[7,6],[8,6],[0,4],[11,4],[1,2],[9,2],[1,6],[9,6],[0,0],[11,0],[0,8],[11,8],[5,0]]),
+    amber: [], seeds: cells([[4,1],[9,7]]),
+    tools: null, caveIn: null, struts: 0,
+    // M4 seeds (locked until M4): future amber (5,4) thorax; threatened row y=5
+  },
+  {
+    id: 12, name: "The Mammoth's Tusk", creature: 'a mammoth, tusks curled',
+    w: 12, h: 10, budget: 50, par: 46, // par certified by deduction bot (tests)
+    hint: 'The biggest dig of the quarry. Skull, tusks, a leg — and a long evening to work it. Spend your light like it matters, because it does.',
+    fossil: cells([[5,4],[6,4],[5,5],[6,5],[5,6],[6,6],[4,6],[3,7],[2,8],[7,6],[8,7],[9,8],[5,7],[5,8],[6,8],[4,4],[3,3],[7,4],[8,3],[6,3],[0,2],[11,5],[0,6],[2,0],[11,8]]),
+    amber: [], seeds: cells([[4,2],[10,7]]),
+    tools: null, caveIn: null, struts: 0,
+    // M4 seeds (locked until M4): future amber (6,6) tusk root; threatened row y=6
   },
 ];
 

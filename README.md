@@ -31,22 +31,35 @@ or `B`/`C`/`F` select brush/chisel/pin · arrow keys / WASD move the
 survey ring · `Enter`/`Space` works the ringed block · `R` restarts ·
 `Esc` pauses. Every input is a discrete tap.
 
-## The digs (v0.1.0)
+## The digs (v0.2.0)
 
 | Dig | Site | Below | Par | Light |
 |-----|------|-------|-----|-------|
 | 1 | First Brush | a trilobite, curled | 12 | 17 |
 | 2 | The Chisel's Risk | a fish, mid-swim | 18 | 22 |
 | 3 | Last Light at the Quarry | an ammonite, coiled | 18 | 21 |
+| 4 | The Long Jaw | a crocodile, jaw agape | 19 | 23 |
+| 5 | Turtle in the Sand | a turtle, shell down | 23 | 27 |
+| 6 | The Nautilus Turn | a nautilus, coiled tight | 28 | 32 |
+| 7 | Ribcage of the Dunes | a ribcage, half-buried | 33 | 37 |
+| 8 | The Sea Scorpion | a sea scorpion, tail curled | 35 | 39 |
+| 9 | Antlered Skull | an elk skull, antlers wide | 39 | 43 |
+| 10 | The Whale's Spine | a whale, beached long ago | 43 | 47 |
+| 11 | Dragonfly in Amber | a dragonfly, wings spread | 45 | 49 |
+| 12 | The Mammoth's Tusk | a mammoth, tusks curled | 46 | 50 |
 
 Pars are certified by a deduction bot that solves the clue constraints
 over the public state only — it never peeks at the buried layout.
 Random, always-brush, always-chisel and always-pin bots fail every dig.
+Pars rise strictly from Dig 3 on: each later dig asks for more
+deduction, not just a bigger grid. Scattered loose bones break up the
+barren patches so late digs stay honest — and seed the amber
+inclusions and cave-in rows that M4 will wake up.
 
-Coming in later milestones: 12 dig sites, a tool economy (chisel bits
-wear, brushes run short), amber inclusions that must be brushed before
-they can be lifted clean, and cave-ins held off with support struts —
-the `?` chips in the field notes are their locked slots.
+Coming in later milestones: a tool economy (chisel bits wear, brushes
+run short), amber inclusions that must be brushed before they can be
+lifted clean, and cave-ins held off with support struts — the `?` chips
+in the field notes are their locked slots.
 
 ## Tech
 
