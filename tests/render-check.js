@@ -101,6 +101,39 @@ try {
   const cs = await page.evaluate(() => window.__amberdig.cellState(1, 1));
   check('brushed block shows its clue', cs.state === 'brushed' && typeof cs.clue === 'number');
 
+  // Pin-click regression (live M1 playtest defect): a tall pin pole/flag
+  // visually overlaps the cell behind it; clicking the flag must act on
+  // the pinned cell (named denial), never on the cell behind it — (2,2)
+  // is covered earth, the cell behind it (2,1) is fossil, so a miss
+  // here would crack the skeleton.
+  const pinCell = { x: 2, y: 2 };
+  const pinRes = await page.evaluate(([x, y]) => window.__amberdig.act('mark', x, y), [pinCell.x, pinCell.y]);
+  check('pin a covered cell is free', pinRes.ok === true && pinRes.turn === 1);
+  await page.waitForTimeout(600); // pin drop tween settles
+  const snap = () => page.evaluate(() => {
+    const h = window.__amberdig; const s = {};
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) s[x + ',' + y] = h.cellState(x, y);
+    return s;
+  });
+  const boardBefore = await snap();
+  await page.click('[data-tool="chisel"]');
+  const flagAt = await page.evaluate(([x, y]) => {
+    const CELL = 1.42;
+    const wx = (x - 2.5) * CELL + 0.49; // flag centroid x
+    const wz = (y - 2) * CELL - 0.32;
+    return window.__amberdig.project(wx, 1.14, wz);
+  }, [pinCell.x, pinCell.y]);
+  await page.mouse.click(flagAt.x, flagAt.y);
+  await page.waitForTimeout(300);
+  inf = await info();
+  const boardAfter = await snap();
+  check('clicking the pin flag with chisel is denied: no turn, no crack, board unchanged',
+    inf.turn === 1 && inf.cracks === 0 &&
+    JSON.stringify(boardBefore) === JSON.stringify(boardAfter),
+    JSON.stringify({ turn: inf.turn, cracks: inf.cracks }));
+  check('pin-click denial names the pin',
+    /pin stands there/i.test(await page.locator('#toast-text').innerText()));
+
   // Restart, then full deduction playthrough at par via public hooks.
   await page.keyboard.press('r');
   await page.waitForTimeout(400);
