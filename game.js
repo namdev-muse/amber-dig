@@ -585,6 +585,10 @@ function buildDig(level) {
     const pin = makePin();
     pin.position.set(0.32, 0.36, -0.32);
     pin.visible = false;
+    // Tag the pin's meshes with the cell so clicks on the tall pole/flag
+    // resolve to the pinned cell itself (named denial) instead of falling
+    // through to the pit-plane fallback and hitting the cell behind it.
+    pin.traverse((o) => { if (o.isMesh) o.userData.cell = { x: cell.x, y: cell.y }; });
     group.add(pin);
     digGroup.add(group);
     cellViews.set(cell.x + ',' + cell.y, {
@@ -909,8 +913,17 @@ function pickCell(ev) {
   pointer.x = (ev.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(ev.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const blocks = [...cellViews.values()].map((v) => v.block).filter((b) => b.visible);
-  const hits = raycaster.intersectObjects(blocks, false);
+  // Raycast blocks AND visible pins: a tall pin pole/flag visually overlaps
+  // the cells behind it, so it must answer for its own cell — otherwise
+  // the click falls through to the pit-plane fallback and acts on the
+  // cell behind the pin (live M1 playtest: a chisel meant for a clue cell
+  // cracked the pinned bone behind it).
+  const targets = [];
+  for (const v of cellViews.values()) {
+    if (v.block.visible) targets.push(v.block);
+    if (v.pin.visible) v.pin.traverse((o) => { if (o.isMesh) targets.push(o); });
+  }
+  const hits = raycaster.intersectObjects(targets, false);
   if (hits.length) return hits[0].object.userData.cell;
   // Fall back to the pit floor plane so open pits still answer (named denial).
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.35);
@@ -1142,4 +1155,6 @@ window.__amberdig = {
     const c = state.run ? cellAt(state.run, x, y) : null;
     return c ? { state: c.state, marked: c.marked, clue: (c.state === 'brushed' || c.state === 'revealed') ? c.clue : null } : null;
   },
+  // Test hook: project a world point to screen pixels (pin-click regression).
+  project(wx, wy, wz) { return projectToScreen(wx, wy, wz); },
 };
