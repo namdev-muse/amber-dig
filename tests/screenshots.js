@@ -1,4 +1,4 @@
-// The Amber Dig v0.1.0 — capture the README / scorecard evidence set
+// The Amber Dig v0.2.0 — capture the README / scorecard evidence set
 // into docs/screenshots/: menu, active play at three sizes, dig 2
 // chisel risk, dig 3, complete, game-over, and a brush motion pair.
 // Run: node tests/screenshots.js
@@ -68,6 +68,17 @@ async function snap(game, name) {
     }, acts3);
     await page.waitForTimeout(2200);
     await snap(game, 'dig3-ammonite-1280x720.png');
+
+    // Dig 12: the mammoth, late-game mid-dig.
+    await game.goto('?dig=12&unlock=1');
+    await page.waitForTimeout(700);
+    const acts12 = solveDig(LEVELS[11]).actions.slice(0, 24);
+    await page.evaluate((acts) => {
+      const h = window.__amberdig;
+      for (const a of acts) h.act(a.tool, a.x, a.y);
+    }, acts12);
+    await page.waitForTimeout(2200);
+    await snap(game, 'dig12-mammoth-1280x720.png');
 
     // Game over: two cracks.
     await game.goto('?dig=1&unlock=1');

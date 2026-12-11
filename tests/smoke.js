@@ -1,4 +1,4 @@
-// The Amber Dig v0.1.0 — smoke tests for the pure sim (physics.js).
+// The Amber Dig v0.2.0 — smoke tests for the pure sim (physics.js).
 // Run: node tests/smoke.js
 import {
   VERSION, TOOLS, MAX_CRACKS, LEVELS, levelById, createRun, startRun,
@@ -13,8 +13,8 @@ function check(name, cond, extra) {
 }
 
 console.log('smoke: The Amber Dig ' + VERSION);
-check('version is 0.1.0', VERSION === '0.1.0', VERSION);
-check('3 digs defined (M1)', LEVELS.length === 3);
+check('version is 0.2.0', VERSION === '0.2.0', VERSION);
+check('12 digs defined (M2)', LEVELS.length === 12);
 check('tools are brush/chisel/mark/strut', TOOLS.join(',') === 'brush,chisel,mark,strut');
 check('two cracks ruin the dig', MAX_CRACKS === 2);
 
@@ -54,11 +54,13 @@ for (const level of LEVELS) {
     markedCount(replay) === replay.fossilTotal &&
     revealedCount(replay) === earthTotal(replay));
 }
-check('pars rise across the teaching digs (12/18/18)',
-  LEVELS.map((l) => l.par).join(',') === '12,18,18', LEVELS.map((l) => l.par).join(','));
+check('pars strictly increase from D3 on (18,19,23,28,33,35,39,43,45,46)',
+  LEVELS.map((l) => l.par).join(',') === '12,18,18,19,23,28,33,35,39,43,45,46' &&
+  LEVELS.slice(2).every((l, i, a) => i === 0 || l.par > a[i - 1].par),
+  LEVELS.map((l) => l.par).join(','));
 check('every dig has a distinct name + creature',
-  new Set(LEVELS.map((l) => l.name)).size === 3 &&
-  new Set(LEVELS.map((l) => l.creature)).size === 3);
+  new Set(LEVELS.map((l) => l.name)).size === 12 &&
+  new Set(LEVELS.map((l) => l.creature)).size === 12);
 
 // --- core rules ------------------------------------------------------------
 {

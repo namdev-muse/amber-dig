@@ -1,4 +1,4 @@
-// The Amber Dig v0.1.0 — headless render check: menu over the live
+// The Amber Dig v0.2.0 — headless render check: menu over the live
 // dig site, screens, settings toggles, a full deduction-bot
 // playthrough of dig 1 through the public hooks at par, denials,
 // keyboard play, pause/restart, crack fail + retry, deep links,
@@ -16,15 +16,15 @@ try {
   await game.goto();
   let inf = await info();
   check('menu screen over live dig site', inf.screen === 'menu', JSON.stringify(inf));
-  check('version is 0.1.0', inf.version === '0.1.0');
+  check('version is 0.2.0', inf.version === '0.2.0');
   const menuText = await page.locator('#screen-menu').innerText();
   check('menu title is THE AMBER DIG', /AMBER/.test(menuText) && /DIG/.test(menuText));
-  check('no engine or version text on the menu', !/three\.js|0\.1\.0/i.test(menuText));
-  check('3 dig cards', await page.locator('.dig-card').count() === 3);
+  check('no engine or version text on the menu', !/three\.js|0\.2\.0/i.test(menuText));
+  check('12 dig cards', await page.locator('.dig-card').count() === 12);
   check('primary action is Take up the brush',
     /Take up the brush/.test(await page.locator('#btn-play').innerText()));
   check('later digs sealed before unlock',
-    await page.locator('.dig-card:disabled').count() === 2);
+    await page.locator('.dig-card:disabled').count() === 11);
 
   // How / settings screens + toggles.
   await page.click('#btn-how');
@@ -192,7 +192,7 @@ try {
   await page.waitForTimeout(600);
   inf = await info();
   check('deep link ?dig=3 starts dig 3 unlocked',
-    inf.levelId === 3 && inf.screen === 'playing' && inf.unlocked === 3);
+    inf.levelId === 3 && inf.screen === 'playing' && inf.unlocked === LEVELS.length);
   check('dig 3 budget/par in HUD state', inf.budget === 21 && inf.par === 18);
 
   check('zero console/page errors', game.errors.length === 0, game.errors.join(' | '));

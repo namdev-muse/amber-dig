@@ -1,4 +1,4 @@
-// The Amber Dig v0.1.0 — bot gates. The anti-slop contract:
+// The Amber Dig v0.2.0 — bot gates. The anti-slop contract:
 //   - a no-input bot fails every dig (nothing is pinned or cleared);
 //   - a random-act bot cannot flail into a win;
 //   - one-strategy bots fail everywhere: always-brush never clears
