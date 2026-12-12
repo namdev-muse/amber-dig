@@ -1,5 +1,34 @@
 # The Amber Dig — devlog
 
+## v0.4.0 — M4 depth systems (2026-12-12)
+
+The three `?` field-note chips wake up, layered one at a time so each
+system gets its own cheap-failure teaching dig before they combine.
+
+- **Amber inclusions (Dig 4+)**: resin flecks glint on the block
+  surface — known fossil that will not take a pin. Brush it, then the
+  chisel lifts it clean (+100, a whole inclusion for the museum);
+  chisel it unbrushed and it cracks like bone. Order of work matters.
+- **Tool roll (Dig 5+)**: brush strokes and chisel bits are capped and
+  counted live in the field notes, turning amber-red as they run low.
+  Probing everything now starves the clearing — spend probes where
+  the numbers are ambiguous, not where they already speak.
+- **Cave-ins + struts (Dig 6+)**: one flagged row is cracked through
+  (pennants at both ends, split earth on every block). Every N turns
+  it slumps: earth slides back over the row, burying clues, refilling
+  open pits and shaking pins loose, with a rumble and a dust wall.
+  A strut (tool 4, 1 turn) raises timber shoring along the row for
+  good — or finish the row between slumps and keep the turn.
+- **Systems interact**: clues decide what is safe, caps decide what
+  is affordable, amber and slumps decide the order. Pars re-certified
+  by the deduction bot with the systems in play (18 → 51, strictly
+  rising from Dig 3); budgets sit at par+4. Ablation bots prove the
+  depth: amber-blind, cave-in-blind and probe-everything bots all
+  fail the digs their system gates, while the full decision bot
+  clears all 12 at par, uncracked.
+- Dig cards now tag their systems (amber · tool roll · cave-in row);
+  the HUD bone count includes lifted amber.
+
 ## v0.3.0 — M3 feel & juice (2026-12-12)
 
 Every event answers in under a second, and the last light is a world
