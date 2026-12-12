@@ -1,4 +1,4 @@
-// The Amber Dig v0.5.0 — 3D fossil-excavation deduction puzzle.
+// The Amber Dig v1.0.0 — 3D fossil-excavation deduction puzzle.
 // Three.js 0.160.0 pinned import map, no build step. Pure sim in
 // physics.js; this file is presentation, input and juice only.
 // Discrete taps only: click a block / tap a tool / key taps.
