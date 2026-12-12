@@ -773,7 +773,7 @@ function buildDig(level) {
       map: clueTex[cell.clue], transparent: true, depthWrite: false,
     }));
     pitPlate.rotation.x = -Math.PI / 2;
-    pitPlate.position.y = -0.5;
+    pitPlate.position.y = -0.42;
     pitPlate.visible = false;
     group.add(pitPlate);
     // Pebbles resting on standing earth (deterministic per cell).
@@ -971,7 +971,7 @@ const ringMat = new THREE.MeshBasicMaterial({
 });
 {
   const under = new THREE.Mesh(
-    new THREE.RingGeometry(CELL * 0.5, CELL * 0.66, 4),
+    new THREE.RingGeometry(CELL * 0.46, CELL * 0.68, 4),
     new THREE.MeshBasicMaterial({
       color: 0x3a2415, transparent: true, opacity: 0.85,
       side: THREE.DoubleSide, depthWrite: false,
@@ -980,16 +980,22 @@ const ringMat = new THREE.MeshBasicMaterial({
   under.position.y = -0.012;
   ring.add(under);
   const frame = new THREE.Mesh(
-    new THREE.RingGeometry(CELL * 0.54, CELL * 0.62, 4), ringMat);
+    new THREE.RingGeometry(CELL * 0.51, CELL * 0.64, 4), ringMat);
   frame.rotation.x = -Math.PI / 2; frame.rotation.z = Math.PI / 4;
   ring.add(frame);
-  // Corner brackets: short timber-dark ticks pointing inward.
+  // Corner brackets: short timber-dark ticks pointing inward, plus
+  // upright posts so the ring stays visible down in pits and in the
+  // back rows where the flat frame hides behind blocks (live M5
+  // playtest readability note).
   const tickMat = new THREE.MeshBasicMaterial({ color: 0x3a2415, depthWrite: false });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const tick = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.09), tickMat);
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.11), tickMat);
     tick.position.set(sx * CELL * 0.44, 0.01, sz * CELL * 0.44);
     tick.rotation.y = sx * sz * Math.PI / 4;
     ring.add(tick);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.42, 0.07), ringMat);
+    post.position.set(sx * CELL * 0.47, 0.21, sz * CELL * 0.47);
+    ring.add(post);
   }
 }
 ring.position.y = 0.44;
