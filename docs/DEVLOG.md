@@ -1,5 +1,16 @@
 # The Amber Dig — devlog
 
+## v1.0.0 — release (2026-12-12)
+
+The dig is complete: 12 sites, three depth systems layered over the
+brush/chisel/pin core (amber inclusions, the tool roll, cave-ins and
+struts), a field-journal menu over a lived-in dawn dig site, and pars
+certified by a deduction bot that never peeks at the buried layout.
+Release gate: visual scorecard average 2.5 with no category below 2,
+and a final live playthrough judged fun. Known limits, honestly:
+lighting is ACES + soft shadows without IBL/bloom, open sand is still
+fairly flat, and amber/cave-in markers get small on the Dig 12 grid.
+
 ## v0.5.0 — M5 graphics & menu max-out (2026-12-12)
 
 The PEAK pass: the dig site, the blocks and the field journal all get
