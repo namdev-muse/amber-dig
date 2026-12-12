@@ -1288,6 +1288,8 @@ function finishDig() {
     $('complete-score').textContent =
       `${run.score} pts — dig work ${digPts} + last light ${run.score - digPts}`;
     $('btn-next').textContent = level.id < LEVELS.length ? 'Next dig site' : 'Back to camp';
+    // On the last dig btn-next IS the way back; don't show it twice.
+    $('btn-menu-complete').style.display = level.id < LEVELS.length ? '' : 'none';
     sfx.win(); flashScreen();
     state.flagEnergy = 1; // string flags snap in the evening breeze
     // Celebration: dust + amber sparkles ripple over the skeleton.
