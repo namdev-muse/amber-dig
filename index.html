@@ -6,7 +6,7 @@
 <title>The Amber Dig — a fossil-excavation deduction puzzle</title>
 <meta name="description" content="The Amber Dig: a 3D fossil-excavation deduction puzzle. Brush the earth, read the numbers, pin the skeleton, and clear the dig before the last light — without cracking the bone.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 <script type="importmap">
 {
   "imports": {
@@ -62,8 +62,12 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13" stroke="#7a4a28" stroke-width="2.4"/><path d="M12 2l8 3.4L12 9z" fill="#b4552d"/><circle cx="12" cy="17" r="3.4" fill="#e09a2b" stroke="#7a4a28" stroke-width="1.6"/></svg>
     <span>Pin</span><kbd>3</kbd>
   </button>
+  <button class="tool-btn hidden" type="button" data-tool="strut" aria-label="Support strut tool">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21L12 5l8 16" fill="none" stroke="#8a5a33" stroke-width="3.2" stroke-linecap="round"/><path d="M7.5 14h9" stroke="#b4552d" stroke-width="2.6" stroke-linecap="round"/></svg>
+    <span>Strut</span><kbd>4</kbd>
+  </button>
 </div>
-<p id="controls-line" class="hidden">Click a block to work it · 1/2/3 tools · arrows move the survey ring · Enter works · R restarts · Esc pauses</p>
+<p id="controls-line" class="hidden">Click a block to work it · 1/2/3/4 tools · arrows move the survey ring · Enter works · R restarts · Esc pauses</p>
 
 <div id="toast" class="toast" aria-hidden="true"><span id="toast-text"></span></div>
 <div id="intro" class="intro" aria-hidden="true"><span id="intro-text"></span></div>
@@ -100,6 +104,9 @@
       <li><strong>Pin</strong> blocks you have deduced are fossil. Pins are <strong>free</strong> and lift again with another tap.</li>
       <li>A number of <strong>0</strong> gives barren earth away: brushing it brushes its neighbours, chiselling it flood-opens the barren patch.</li>
       <li>Win by <strong>pinning every fossil cell</strong> and <strong>chisel-clearing every earth cell</strong> before the last light (the turn budget) runs out. The survey knows how many bone cells sleep below — never where.</li>
+      <li><strong>Amber inclusions</strong> (from Dig 4) glint in the earth and will not take a pin: <strong>brush</strong> one, then <strong>chisel</strong> lifts it clean (+100). Chisel it unbrushed and it cracks like bone.</li>
+      <li><strong>Tool roll</strong> (from Dig 5): brush strokes and chisel bits are capped — the field notes count them. Probing everything starves the clearing.</li>
+      <li><strong>Cave-ins</strong> (from Dig 6): the flagged row slumps on a fixed turn count — earth slides back over it, burying clues, refilling pits, shaking pins loose. A <strong>strut</strong> (tool 4, 1 turn) shores it for good; or finish the row between slumps.</li>
       <li>Work that cannot be done is refused by name and costs nothing. Par is the surveyor's best; match it, uncracked, for rank S.</li>
     </ul>
     <button id="btn-how-back" class="btn btn-primary" type="button">Back to the dig</button>
@@ -151,6 +158,6 @@
   </div>
 </div>
 
-<script type="module" src="game.js?v=0.3.0"></script>
+<script type="module" src="game.js?v=0.4.0"></script>
 </body>
 </html>

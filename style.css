@@ -82,6 +82,8 @@ body.large-text { font-size: 19px; }
   transition: transform 0.12s, background 0.12s;
 }
 .chip:hover, .chip:focus-visible { transform: translateY(-1px); background: rgba(125, 140, 92, 0.34); outline: none; }
+.chip-live { background: rgba(224, 154, 43, 0.3); border-color: var(--amber-deep); color: #4a2f14; font-weight: 700; }
+.chip-low { background: rgba(180, 85, 45, 0.38); border-color: var(--terracotta); color: #5c2413; }
 .hint { margin-top: 10px; font-size: 0.92rem; line-height: 1.35; font-style: italic; }
 
 /* ---------- Tool tray ---------- */

@@ -1,4 +1,4 @@
-// The Amber Dig v0.3.0 — 3D fossil-excavation deduction puzzle.
+// The Amber Dig v0.4.0 — 3D fossil-excavation deduction puzzle.
 // Three.js 0.160.0 pinned import map, no build step. Pure sim in
 // physics.js; this file is presentation, input and juice only.
 // Discrete taps only: click a block / tap a tool / key taps.
@@ -73,6 +73,8 @@ const sfx = {
   unpin() { tone(900, 0.08, 'sine', 0.1, 640); },
   denied() { tone(210, 0.16, 'square', 0.06, 170); },
   extract() { tone(990, 0.2, 'sine', 0.16); tone(1480, 0.3, 'sine', 0.14, null, 0.1); },
+  strut() { noiseBurst(0.12, 0.3, 380); tone(120, 0.22, 'triangle', 0.26, 70); tone(240, 0.14, 'triangle', 0.12, 160, 0.07); },
+  cavein() { noiseBurst(0.7, 0.42, 220); noiseBurst(0.5, 0.3, 480, 0.12); tone(70, 0.6, 'sine', 0.3, 42); },
   win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.5, 'triangle', 0.16, null, i * 0.13)); },
   lose() { [392, 330, 262].forEach((f, i) => tone(f, 0.55, 'triangle', 0.14, null, i * 0.18)); },
   restart() { noiseBurst(0.35, 0.12, 1800); tone(392, 0.25, 'triangle', 0.1, 587); },
@@ -485,6 +487,8 @@ const CELL = 1.42;
 const digGroup = new THREE.Group();
 scene.add(digGroup);
 let cellViews = new Map(); // "x,y" -> {group, block, plate, pit, bone, pin, state, marked}
+let strutBeams = null; // timber shoring, visible once the row is strutted
+const fleckMeshes = []; // amber surface flecks, gently glinting
 const tweens = [];
 function tween(dur, fn, done, delay = 0) { tweens.push({ t: -delay, dur, fn, done }); }
 function updateTweens(dt) {
@@ -552,6 +556,8 @@ function makePin() {
 function buildDig(level) {
   while (digGroup.children.length) digGroup.remove(digGroup.children[0]);
   cellViews = new Map();
+  fleckMeshes.length = 0;
+  strutBeams = null;
   const W = level.w * CELL; const H = level.h * CELL;
   // Timber frame + string grid lines around the pit.
   const frameY = -0.18;
@@ -612,11 +618,72 @@ function buildDig(level) {
     // through to the pit-plane fallback and hitting the cell behind it.
     pin.traverse((o) => { if (o.isMesh) o.userData.cell = { x: cell.x, y: cell.y }; });
     group.add(pin);
+    // Amber flecks glint on the surface (M4): resin the survey can
+    // see — known fossil that must be brushed, then lifted.
+    let fleck = null;
+    if (cell.amber) {
+      fleck = new THREE.Group();
+      for (const [fx, fz, fs] of [[-0.34, -0.3, 0.24], [0.3, 0.24, 0.18], [0.05, -0.42, 0.14]]) {
+        const gem = new THREE.Mesh(new THREE.IcosahedronGeometry(fs, 0), MAT.amber);
+        gem.position.set(fx, 0.42, fz);
+        gem.rotation.set(fx * 4, fz * 5, 0.4);
+        gem.castShadow = true;
+        gem.userData.cell = { x: cell.x, y: cell.y };
+        fleck.add(gem);
+      }
+      group.add(fleck);
+      fleckMeshes.push(fleck);
+    }
+    // Crack marks on the threatened row: the earth is already splitting.
+    let crackMark = null;
+    if (level.caveIn && cell.y === level.caveIn.row) {
+      crackMark = new THREE.Group();
+      const crackMat = new THREE.MeshBasicMaterial({ color: 0x3a2415 });
+      for (const [cx, cz, rot, len] of [[0, 0, 0.5, 1.15], [-0.25, 0.3, -0.7, 0.7], [0.3, -0.28, 1.15, 0.62]]) {
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(len, 0.015, 0.055), crackMat);
+        seg.position.set(cx, 0.385, cz);
+        seg.rotation.y = rot;
+        crackMark.add(seg);
+      }
+      group.add(crackMark);
+    }
     digGroup.add(group);
     cellViews.set(cell.x + ',' + cell.y, {
-      group, block, plate, pitPlate, bone, pin,
+      group, block, plate, pitPlate, bone, pin, fleck, crackMark,
       shownState: null, shownMarked: false,
     });
+  }
+  // Threatened row dressing (M4): warning pennants at both ends of
+  // the row, and the timber shoring that appears once strutted.
+  if (level.caveIn) {
+    const rowZ = (level.caveIn.row - (level.h - 1) / 2) * CELL;
+    for (const sx of [-1, 1]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 1.7, 8), MAT.timber);
+      pole.position.set(sx * (W / 2 + 0.32), 0.55, rowZ);
+      pole.castShadow = true;
+      digGroup.add(pole);
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0); shape.lineTo(-sx * 0.72, -0.22); shape.lineTo(0, -0.46); shape.closePath();
+      const pennant = new THREE.Mesh(new THREE.ShapeGeometry(shape),
+        new THREE.MeshStandardMaterial({ color: 0xb4552d, roughness: 0.85, side: THREE.DoubleSide }));
+      pennant.position.set(sx * (W / 2 + 0.32), 1.38, rowZ);
+      pennant.userData.phase = sx;
+      digGroup.add(pennant);
+      flagMeshes.push(pennant);
+    }
+    strutBeams = new THREE.Group();
+    for (const sz of [-1, 1]) {
+      // Ground rails beside the row + angled props: shoring you can
+      // read at a glance without hiding the blocks it protects.
+      box(W + 0.7, 0.2, 0.26, MAT.timber, 0, -0.02, rowZ + sz * CELL * 0.62, strutBeams);
+      for (let i = 0; i <= 4; i++) {
+        const px = -W / 2 + (W / 4) * i;
+        const prop = box(0.16, 0.95, 0.16, MAT.timber, px, 0.18, rowZ + sz * CELL * 0.66, strutBeams);
+        prop.rotation.x = sz * 0.5;
+      }
+    }
+    strutBeams.visible = false;
+    digGroup.add(strutBeams);
   }
   syncDig(true);
 }
@@ -624,6 +691,10 @@ function buildDig(level) {
 // Reflect sim state into meshes, with pop/rise animation on change.
 function syncDig(instant = false, origin = null) {
   if (!state.run) return;
+  if (strutBeams) {
+    strutBeams.visible = state.level.caveIn &&
+      state.run.struttedRows.has(state.level.caveIn.row);
+  }
   for (const cell of state.run.grid) {
     const v = cellViews.get(cell.x + ',' + cell.y);
     if (!v) continue;
@@ -635,9 +706,9 @@ function syncDig(instant = false, origin = null) {
       v.plate.visible = cell.state === 'brushed';
       v.pitPlate.visible = isPit;
       v.bone.visible = isBone;
-      if (cell.state === 'brushed') {
-        v.block.material = [MAT.earthSide, MAT.earthSide, MAT.brushedTop, MAT.pit, MAT.earthSide, MAT.earthSide];
-      }
+      v.block.material = [MAT.earthSide, MAT.earthSide,
+        cell.state === 'brushed' ? MAT.brushedTop : MAT.earthTop,
+        MAT.pit, MAT.earthSide, MAT.earthSide];
       const targetY = isPit || isBone ? -0.95 : -0.05;
       const stagger = origin && !instant
         ? Math.min(0.45, Math.hypot(cell.x - origin.x, cell.y - origin.y) * 0.055) : 0;
@@ -655,13 +726,23 @@ function syncDig(instant = false, origin = null) {
         v.bone.scale.setScalar(0.4);
         tween(0.5, (k) => v.bone.scale.setScalar(0.4 + 0.6 * easeBack(k)), null, stagger);
       } else {
-        // Brush: block settles with a small squash, plate pops in.
+        // Brush (or cave-in re-cover): block is standing earth again.
+        v.block.visible = true;
         v.block.position.y = targetY;
         v.plate.scale.setScalar(0.3);
         tween(0.32, (k) => v.plate.scale.setScalar(0.3 + 0.7 * easeBack(k)), null, stagger);
         tween(0.22, (k) => { v.block.scale.y = 1 - 0.12 * Math.sin(k * Math.PI); },
           () => { v.block.scale.y = 1; }, stagger);
       }
+    }
+    if (v.fleck) {
+      v.fleck.visible = cell.state === 'covered' || cell.state === 'brushed';
+      const fs = cell.state === 'brushed' ? 1.4 : 1;
+      v.fleck.scale.setScalar(fs);
+    }
+    if (v.crackMark) {
+      v.crackMark.visible = (cell.state === 'covered' || cell.state === 'brushed') &&
+        !state.run.struttedRows.has(state.level.caveIn.row);
     }
     if (v.shownMarked !== cell.marked) {
       v.shownMarked = cell.marked;
@@ -689,7 +770,7 @@ ring.rotation.z = Math.PI / 4;
 ring.position.y = 0.44;
 ring.visible = false;
 scene.add(ring);
-const RING_COLORS = { brush: 0xe09a2b, chisel: 0xb4552d, mark: 0x7d8c5c };
+const RING_COLORS = { brush: 0xe09a2b, chisel: 0xb4552d, mark: 0x7d8c5c, strut: 0x8a5a33 };
 function placeRing(x, y) {
   const { wx, wz } = cellWorld(state.level, x, y);
   ring.position.x = wx; ring.position.z = wz;
@@ -820,6 +901,10 @@ function buildDigCards() {
       `<div class="card-name">${level.name}</div>` +
       `<div class="card-meta">${level.creature}</div>` +
       `<div class="card-meta">par ${level.par} · light ${level.budget}</div>` +
+      ((level.amber.length || level.tools || level.caveIn)
+        ? `<div class="card-meta">${[level.amber.length ? 'amber' : '',
+            level.tools ? 'tool roll' : '', level.caveIn ? 'cave-in row' : '']
+            .filter(Boolean).join(' · ')}</div>` : '') +
       (best ? `<div class="card-rank">Rank ${best.rank} · ${best.score} pts</div>` : '');
     btn.addEventListener('click', () => { ensureAudio(); sfx.press(); startDig(level.id); });
     btn.addEventListener('mouseenter', () => sfx.tick());
@@ -841,7 +926,8 @@ function refreshHud() {
   $('hud-light-bar').style.width = (100 * left / level.budget) + '%';
   $('hud-light-bar').classList.toggle('low', left <= 4);
   const boneEl = $('hud-bone');
-  boneEl.textContent = `Bone ${pinsPlaced(run)}/${run.fossilTotal} · ✕ ${run.cracks}/2`;
+  const lifted = run.grid.filter((c) => c.state === 'extracted').length;
+  boneEl.textContent = `Bone ${pinsPlaced(run) + lifted}/${run.fossilTotal} · ✕ ${run.cracks}/2`;
   boneEl.classList.toggle('cracked', run.cracks > 0);
   state.clearedFrac = earthTotal(run) ? revealedCount(run) / earthTotal(run) : 0;
   applyLight(state.screen === 'playing' || state.screen === 'pause'
@@ -857,12 +943,42 @@ function refreshHud() {
     `<div class="notes-row"><span>Bone cells</span><b>${run.fossilTotal}</b></div>` +
     `<div class="notes-row"><span>Pinned</span><b>${pinsPlaced(run)} pins</b></div>` +
     `<div class="notes-row"><span>Earth cleared</span><b>${revealedCount(run)} / ${earthTotal(run)}</b></div>` +
-    `<div class="notes-row"><span>Cracks</span><b class="${run.cracks ? 'crack-on' : ''}">${cracks}</b></div>`;
+    `<div class="notes-row"><span>Cracks</span><b class="${run.cracks ? 'crack-on' : ''}">${cracks}</b></div>` +
+    (level.tools ? `<div class="notes-row"><span>Strokes / bits</span><b>${run.brushesLeft} / ${run.chiselsLeft}</b></div>` : '') +
+    (level.amber.length ? `<div class="notes-row"><span>Amber lifted</span><b>${lifted} / ${level.amber.length}</b></div>` : '') +
+    (level.caveIn ? `<div class="notes-row"><span>Row ${level.caveIn.row + 1}</span><b>${run.struttedRows.has(level.caveIn.row) ? 'shored' : 'slumps /' + level.caveIn.every + ' · struts ' + run.strutsLeft}</b></div>` : '');
+  refreshChips(lifted);
   $('hint').textContent = level.hint;
+}
+// Field-note chips (M4): live stocks where a system is in play,
+// "?" slots where it has not arrived yet — never dead buttons.
+function refreshChips(lifted) {
+  const run = state.run; const level = state.level;
+  const set = (id, text, live, low) => {
+    const el = $(id);
+    el.textContent = text;
+    el.classList.toggle('chip-locked', !live);
+    el.classList.toggle('chip-live', !!live);
+    el.classList.toggle('chip-low', !!low);
+    el.setAttribute('aria-label', text);
+  };
+  if (level.tools) set('chip-bits', `Strokes ${run.brushesLeft} · Bits ${run.chiselsLeft}`,
+    true, run.brushesLeft <= 2 || run.chiselsLeft <= 2);
+  else set('chip-bits', '? Bits', false);
+  if (level.amber.length) set('chip-amber', `Amber ${lifted}/${level.amber.length} lifted`, true);
+  else set('chip-amber', '? Amber', false);
+  if (level.caveIn) {
+    const shored = run.struttedRows.has(level.caveIn.row);
+    const next = level.caveIn.every - (run.turn % level.caveIn.every);
+    set('chip-struts', shored ? 'Row shored ✓'
+      : `Row ${level.caveIn.row + 1} slumps in ${next} · struts ${run.strutsLeft}`,
+      true, !shored && next <= 2);
+  } else set('chip-struts', '? Struts', false);
 }
 function liveScore() {
   const run = state.run;
-  return Math.max(0, revealedCount(run) * 10 + markedCount(run) * 40 - run.cracks * 150);
+  return Math.max(0, revealedCount(run) * 10 + markedCount(run) * 40 +
+    run.grid.filter((c) => c.state === 'extracted').length * 100 - run.cracks * 150);
 }
 
 // ---------- game flow ----------
@@ -878,6 +994,8 @@ function startDig(id) {
   state.clearedFrac = 0;
   state.flagEnergy = 0;
   clearToast(); // no stale denial hanging over a fresh dig (M2 cosmetic)
+  document.querySelector('[data-tool="strut"]').classList
+    .toggle('hidden', !state.level.caveIn);
   buildDig(state.level);
   // Blocks rise into place, staggered from the near corner — restart
   // reads as a fresh site being laid out, never a hard cut.
@@ -992,6 +1110,16 @@ function doAct(tool, x, y) {
   const level = state.level;
   let brushed = 0; let opened = 0;
   for (const ev of res.events) {
+    if (ev.type === 'cavein') {
+      for (let rx = 0; rx < level.w; rx++) {
+        const p = cellWorld(level, rx, ev.row);
+        spawnBurst(p.wx, 0.4, p.wz, 12, 1.4, 2.0);
+      }
+      const p = projectToScreen(0, 1.2, cellWorld(level, 0, ev.row).wz);
+      pop(p.x, p.y, 'SLUMP!');
+      toast(`The row slumps! Earth slides back over it (${ev.buried} buried) — strut it, or finish it between slumps.`);
+      continue;
+    }
     if (ev.x === undefined) continue;
     const { wx, wz } = cellWorld(level, ev.x, ev.y);
     if (ev.type === 'brush') { brushed++; spawnBurst(wx, 0.45, wz, 5, 0.7, 1.1); }
@@ -1011,6 +1139,7 @@ function doAct(tool, x, y) {
       spawnBurst(wx, 0.6, wz, 22, 1.0, 2.4);
       const p = projectToScreen(wx, 1.1, wz);
       pop(p.x, p.y, 'AMBER!');
+      toast('Amber lifted clean — the inclusion is whole (+100).');
     }
     if (ev.type === 'mark' || ev.type === 'unmark') {
       spawnBurst(wx, 0.7, wz, 4, 0.5, 1.0);
@@ -1019,7 +1148,15 @@ function doAct(tool, x, y) {
         ? `pinned ${pinsPlaced(state.run)}/${state.run.fossilTotal}` : 'pin lifted',
         'pop-pin');
     }
-    if (ev.type === 'cavein') toast('The row slumps! Brushed clues buried, pins shaken loose.');
+    if (ev.type === 'strut') {
+      for (let rx = 0; rx < level.w; rx++) {
+        const p = cellWorld(level, rx, ev.row);
+        spawnBurst(p.wx, 0.55, p.wz, 6, 0.8, 1.4);
+      }
+      const p = projectToScreen(0, 1.2, wz);
+      pop(p.x, p.y, 'shored!', 'pop-pin');
+      toast('Timbers up — that row will hold now.');
+    }
   }
   if (tool === 'brush') sfx.brush();
   else if (tool === 'chisel') {
@@ -1028,7 +1165,8 @@ function doAct(tool, x, y) {
     else { sfx.chisel(); addTrauma(0.16); }
   } else if (tool === 'mark') {
     if (res.events.some((e) => e.type === 'mark')) sfx.pin(); else sfx.unpin();
-  }
+  } else if (tool === 'strut') { sfx.strut(); addTrauma(0.14); }
+  if (res.events.some((e) => e.type === 'cavein')) { sfx.cavein(); addTrauma(0.42); flashScreen(); }
   // Cascade ticks rise with the ripple; the worked block answers with
   // its own clue / score pop so every tap reads in under a second.
   const cascadeN = Math.max(brushed, opened);
@@ -1071,6 +1209,7 @@ function pickCell(ev) {
   for (const v of cellViews.values()) {
     if (v.block.visible) targets.push(v.block);
     if (v.pin.visible) v.pin.traverse((o) => { if (o.isMesh) targets.push(o); });
+    if (v.fleck && v.fleck.visible) v.fleck.traverse((o) => { if (o.isMesh) targets.push(o); });
   }
   const hits = raycaster.intersectObjects(targets, false);
   if (hits.length) return hits[0].object.userData.cell;
@@ -1108,13 +1247,20 @@ document.querySelectorAll('.tool-btn').forEach((btn) => {
   btn.addEventListener('click', () => { ensureAudio(); sfx.tick(); selectTool(btn.dataset.tool); });
   btn.addEventListener('mouseenter', () => sfx.tick());
 });
-const LOCKED_NOTES = {
-  'chip-bits': 'Chisel bits and brush wear — the tool economy arrives at a later dig (M4).',
-  'chip-amber': 'Amber inclusions: brush first, then chisel lifts them clean. A later dig (M4).',
-  'chip-struts': 'Support struts against cave-ins — a later dig will need them (M4).',
-};
-for (const [id, msg] of Object.entries(LOCKED_NOTES)) {
-  $(id).addEventListener('click', () => { ensureAudio(); sfx.tick(); toast(msg); });
+function chipNote(id) {
+  const level = state.level; const run = state.run;
+  if (id === 'chip-bits') return level.tools
+    ? `Tool roll: ${run.brushesLeft} brush strokes and ${run.chiselsLeft} chisel bits left. Probing everything starves the clearing.`
+    : 'Chisel bits and brush wear — the counted tool roll arrives at Dig 5.';
+  if (id === 'chip-amber') return level.amber.length
+    ? 'Amber inclusions glint in the earth and will not take a pin: brush one, then chisel lifts it clean. Unbrushed, it cracks.'
+    : 'Amber inclusions: brush first, then chisel lifts them clean. They glint from Dig 4.';
+  return level.caveIn
+    ? `Row ${level.caveIn.row + 1} is cracked and slumps every ${level.caveIn.every} turns unless strutted (tool 4). Earth slides back over clues, pits and pins.`
+    : 'Support struts against cave-ins — the first cracked row waits at Dig 6.';
+}
+for (const id of ['chip-bits', 'chip-amber', 'chip-struts']) {
+  $(id).addEventListener('click', () => { ensureAudio(); sfx.tick(); toast(chipNote(id)); });
 }
 
 function setMuted(m) {
@@ -1191,6 +1337,7 @@ window.addEventListener('keydown', (ev) => {
     else if (k === '1' || k === 'b') selectTool('brush');
     else if (k === '2' || k === 'c') selectTool('chisel');
     else if (k === '3' || k === 'f') selectTool('mark');
+    else if ((k === '4' || k === 't') && level.caveIn) selectTool('strut');
     else if (k === 'enter' || k === ' ') { ev.preventDefault(); doAct(state.tool, state.cursor.x, state.cursor.y); }
     else if (k === 'r') startDig(state.level.id);
     else if (k === 'escape') pushScreen('pause');
@@ -1268,6 +1415,10 @@ function loop(now) {
   }
   dustGeo.attributes.position.needsUpdate = true;
   dust.material.opacity = 0.4 + state.clearedFrac * 0.35;
+  for (let i = 0; i < fleckMeshes.length; i++) {
+    const f = fleckMeshes[i];
+    if (f.visible) f.rotation.y = Math.sin(elapsed * 1.8 + i * 2.1) * 0.18;
+  }
   if (ring.visible) {
     const s = 1 + Math.sin(elapsed * 5) * 0.045;
     ring.scale.set(s, s, 1);
@@ -1309,6 +1460,17 @@ window.__amberdig = {
       cursor: { ...state.cursor },
       lightLeft: Math.max(0, state.level.budget - (run ? run.turn : 0)),
       clearedFrac: state.clearedFrac, lightFrac,
+      brushesLeft: run ? run.brushesLeft : null,
+      chiselsLeft: run ? run.chiselsLeft : null,
+      strutsLeft: run ? run.strutsLeft : 0,
+      strutted: !!(run && state.level.caveIn && run.struttedRows.has(state.level.caveIn.row)),
+      amberTotal: state.level.amber.length,
+      amberLifted: run ? run.grid.filter((c) => c.state === 'extracted').length : 0,
+      caveIn: state.level.caveIn,
+      chipBits: $('chip-bits').textContent,
+      chipAmber: $('chip-amber').textContent,
+      chipStruts: $('chip-struts').textContent,
+      strutBtnVisible: !document.querySelector('[data-tool="strut"]').classList.contains('hidden'),
       musicIntensity: musicIntensity(), ringY: ring.position.y,
       toastShown: $('toast').classList.contains('show'),
     };
@@ -1318,7 +1480,7 @@ window.__amberdig = {
   act(tool, x, y) { const r = doAct(tool, x, y); return { ok: r.ok, reason: r.reason || null, ...this.info() }; },
   cellState(x, y) {
     const c = state.run ? cellAt(state.run, x, y) : null;
-    return c ? { state: c.state, marked: c.marked, clue: (c.state === 'brushed' || c.state === 'revealed') ? c.clue : null } : null;
+    return c ? { state: c.state, marked: c.marked, amber: c.amber, clue: (c.state === 'brushed' || c.state === 'revealed') ? c.clue : null } : null;
   },
   // Test hook: project a world point to screen pixels (pin-click regression).
   project(wx, wy, wz) { return projectToScreen(wx, wy, wz); },

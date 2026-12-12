@@ -1,4 +1,4 @@
-// The Amber Dig v0.3.0 — pure deterministic sim (no DOM, no Three.js,
+// The Amber Dig v0.4.0 — pure deterministic sim (no DOM, no Three.js,
 // no Math.random). One readable verb: work a covered earth block with
 // the selected tool. A brushed block shows a number clue: how many of
 // its 8 neighbouring cells hold fossil bone. The fossil is an authored
@@ -27,8 +27,11 @@
 //   where the fossil lies. The total fossil-cell count is public
 //   (the survey knows the skeleton's size, not its place).
 //
-// Depth systems, defined + unit-tested from M1, locked in the UI as
-// "?" slots, unlocked at M4:
+// Depth systems (M4, live from Dig 4, layered one at a time):
+// amber flecks are visible on the block surface — the survey can see
+// resin, so those cells are known fossil that will not take a pin;
+// they must be brushed, then lifted with the chisel. The threatened
+// cave-in row is likewise marked in the world (cracked flags).
 //   (a) tool economy — level.tools {brush, chisel} caps: chisel bits
 //       wear out, brush strokes run short; spend turns vs tools.
 //   (b) amber inclusions — level.amber fossil cells: chisel one
@@ -44,7 +47,7 @@
 // solving over the public clue state only — it never peeks at the
 // buried layout), never by formula.
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 export const TOOLS = ['brush', 'chisel', 'mark', 'strut'];
 export const MAX_CRACKS = 2;
@@ -84,84 +87,75 @@ export const LEVELS = [
   },
   {
     id: 4, name: 'The Long Jaw', creature: 'a crocodile, jaw agape',
-    w: 8, h: 6, budget: 23, par: 19, // par certified by deduction bot (tests)
-    hint: 'A long jaw hides in the sand. Work the edges first — the numbers along the snout will tell you where the teeth sit.',
+    w: 8, h: 6, budget: 25, par: 21, // par certified by deduction bot (tests)
+    hint: 'A long jaw hides in the sand. Work the edges first. One block glints amber: pins will not hold in resin — brush it, then chisel lifts it clean. Chisel it unbrushed and it cracks.',
     fossil: cells([[3,1],[4,1],[2,2],[3,2],[4,2],[5,2],[6,2],[2,3],[6,3],[0,4],[7,0]]),
-    amber: [], seeds: cells([[1,1],[5,4]]),
+    amber: cells([[4,2]]), seeds: cells([[1,1],[5,4]]),
     tools: null, caveIn: null, struts: 0,
-    // M4 seeds (locked until M4): future amber (4,2) snout tip; threatened row y=2 (jaw line)
   },
   {
     id: 5, name: 'Turtle in the Sand', creature: 'a turtle, shell down',
-    w: 9, h: 6, budget: 27, par: 23, // par certified by deduction bot (tests)
-    hint: 'A dome of shell, four flippers tucked under. Read the curve of the numbers — the shell edge is where the count drops.',
+    w: 9, h: 6, budget: 29, par: 25, // par certified by deduction bot (tests)
+    hint: 'A dome of shell, four flippers tucked under. Read the curve of the numbers. Two amber inclusions, and the tool roll is counted now: brush strokes and chisel bits are capped in the field notes.',
     fossil: cells([[3,1],[4,1],[5,1],[2,2],[3,2],[4,2],[5,2],[6,2],[3,3],[4,3],[5,3],[4,4],[0,3]]),
-    amber: [], seeds: cells([[2,0],[7,3]]),
-    tools: null, caveIn: null, struts: 0,
-    // M4 seeds (locked until M4): future amber (4,2) shell crown; threatened row y=2
+    amber: cells([[4,2],[4,4]]), seeds: cells([[2,0],[7,3]]),
+    tools: { brush: 13, chisel: 22 }, caveIn: null, struts: 0,
   },
   {
     id: 6, name: 'The Nautilus Turn', creature: 'a nautilus, coiled tight',
-    w: 9, h: 7, budget: 32, par: 28, // par certified by deduction bot (tests)
-    hint: 'The coil turns back on itself — a number that counts the outer ring says nothing about the chamber inside. Brush the coil, not the corners.',
+    w: 9, h: 7, budget: 34, par: 30, // par certified by deduction bot (tests)
+    hint: 'The coil turns back on itself — a number that counts the outer ring says nothing about the chamber inside. Brush the coil, not the corners. The flagged row is cracked and slumps every 9 turns — earth slides back over it, burying clues, refilling pits and shaking pins loose — shore it with a strut (tool 4) or work around it.',
     fossil: cells([[2,1],[3,1],[4,1],[5,1],[6,2],[6,3],[5,4],[4,4],[3,4],[3,3],[4,3],[0,5],[8,1],[8,5]]),
-    amber: [], seeds: cells([[1,2],[7,4]]),
-    tools: null, caveIn: null, struts: 0,
-    // M4 seeds (locked until M4): future amber (4,3) inner chamber; threatened row y=4
+    amber: cells([[4,3]]), seeds: cells([[1,2],[7,4]]),
+    tools: null, caveIn: { every: 9, row: 4 }, struts: 1,
   },
   {
     id: 7, name: 'Ribcage of the Dunes', creature: 'a ribcage, half-buried',
-    w: 10, h: 7, budget: 37, par: 33, // par certified by deduction bot (tests)
+    w: 10, h: 7, budget: 41, par: 37, // par certified by deduction bot (tests)
     hint: 'Spine down the middle, ribs fanning out. A rib is a thin line — one wrong chisel and the cage is cracked.',
     fossil: cells([[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[2,2],[3,2],[5,2],[6,2],[3,3],[5,3],[2,4],[3,4],[5,4],[6,4],[0,5],[9,1],[0,0],[9,5],[0,2]]),
-    amber: [], seeds: cells([[3,0],[7,3]]),
-    tools: null, caveIn: null, struts: 0,
-    // M4 seeds (locked until M4): future amber (4,3) spine joint; threatened row y=3
+    amber: cells([[4,3],[5,2]]), seeds: cells([[3,0],[7,3]]),
+    tools: { brush: 11, chisel: 36 }, caveIn: null, struts: 0,
   },
   {
     id: 8, name: 'The Sea Scorpion', creature: 'a sea scorpion, tail curled',
-    w: 10, h: 8, budget: 39, par: 35, // par certified by deduction bot (tests)
+    w: 10, h: 8, budget: 44, par: 40, // par certified by deduction bot (tests)
     hint: 'The tail curls over the body and the claws reach wide. The sting is at the tip — find it by the numbers, never by guessing.',
     fossil: cells([[4,3],[5,3],[4,4],[5,4],[4,5],[5,5],[6,2],[7,1],[8,1],[8,0],[3,3],[2,4],[6,3],[7,4],[0,6],[9,3],[0,1],[2,7],[9,6]]),
-    amber: [], seeds: cells([[6,0],[3,6]]),
-    tools: null, caveIn: null, struts: 0,
-    // M4 seeds (locked until M4): future amber (8,0) stinger tip; threatened row y=4
+    amber: cells([[8,0],[4,4]]), seeds: cells([[6,0],[3,6]]),
+    tools: { brush: 13, chisel: 36 }, caveIn: { every: 8, row: 4 }, struts: 1,
   },
   {
     id: 9, name: 'Antlered Skull', creature: 'an elk skull, antlers wide',
-    w: 11, h: 8, budget: 43, par: 39, // par certified by deduction bot (tests)
-    hint: 'Two antlers, one skull. The tines branch — follow each fork with a brush before you trust a chisel anywhere near it.',
+    w: 11, h: 8, budget: 46, par: 42, // par certified by deduction bot (tests)
+    hint: 'Two antlers, one skull. The tines branch — follow each fork with a brush. Amber, capped tools and a slumping row all bite here — order of work is the dig.',
     fossil: cells([[5,3],[4,4],[5,4],[6,4],[5,5],[4,3],[3,2],[2,2],[2,1],[1,1],[6,3],[7,2],[8,2],[8,1],[9,1],[0,6],[10,3],[0,0],[10,6],[0,3],[1,6]]),
-    amber: [], seeds: cells([[3,0],[6,6]]),
-    tools: null, caveIn: null, struts: 0,
-    // M4 seeds (locked until M4): future amber (5,4) skull; threatened row y=4
+    amber: cells([[5,4],[2,2]]), seeds: cells([[3,0],[6,6]]),
+    tools: { brush: 15, chisel: 36 }, caveIn: { every: 8, row: 4 }, struts: 1,
   },
   {
     id: 10, name: "The Whale's Spine", creature: 'a whale, beached long ago',
-    w: 11, h: 9, budget: 47, par: 43, // par certified by deduction bot (tests)
+    w: 11, h: 9, budget: 52, par: 48, // par certified by deduction bot (tests)
     hint: 'Eight vertebrae in a row, ribs above and below. The spine is a straight line — the ribs are where the counting gets honest.',
     fossil: cells([[1,4],[2,4],[3,4],[4,4],[5,4],[6,4],[7,4],[8,4],[2,3],[3,3],[5,3],[6,3],[2,5],[3,5],[5,5],[6,5],[9,4],[0,1],[10,7],[0,0],[10,0],[5,0],[5,8],[0,8],[10,2],[0,6],[5,2],[8,8]]),
-    amber: [], seeds: cells([[0,3]]),
-    tools: null, caveIn: null, struts: 0,
-    // M4 seeds (locked until M4): future amber (9,4) skull; threatened row y=4
+    amber: cells([[9,4],[4,4]]), seeds: cells([[0,3]]),
+    tools: { brush: 18, chisel: 39 }, caveIn: { every: 6, row: 4 }, struts: 1,
   },
   {
     id: 11, name: 'Dragonfly in Amber', creature: 'a dragonfly, wings spread',
-    w: 12, h: 9, budget: 49, par: 45, // par certified by deduction bot (tests)
+    w: 12, h: 9, budget: 54, par: 50, // par certified by deduction bot (tests)
     hint: 'Four wings, one thin body. The wings are gossamer lines of bone — brush along them and the numbers will trace the veins.',
     fossil: cells([[5,2],[5,3],[5,4],[5,5],[5,6],[5,7],[4,3],[3,2],[2,2],[6,3],[7,2],[8,2],[4,5],[3,6],[2,6],[6,5],[7,6],[8,6],[0,4],[11,4],[1,2],[9,2],[1,6],[9,6],[0,0],[11,0],[0,8],[11,8],[5,0]]),
-    amber: [], seeds: cells([[4,1],[9,7]]),
-    tools: null, caveIn: null, struts: 0,
-    // M4 seeds (locked until M4): future amber (5,4) thorax; threatened row y=5
+    amber: cells([[5,4],[3,2]]), seeds: cells([[4,1],[9,7]]),
+    tools: { brush: 9, chisel: 50 }, caveIn: { every: 7, row: 5 }, struts: 1,
   },
   {
     id: 12, name: "The Mammoth's Tusk", creature: 'a mammoth, tusks curled',
-    w: 12, h: 10, budget: 50, par: 46, // par certified by deduction bot (tests)
+    w: 12, h: 10, budget: 55, par: 51, // par certified by deduction bot (tests)
     hint: 'The biggest dig of the quarry. Skull, tusks, a leg — and a long evening to work it. Spend your light like it matters, because it does.',
     fossil: cells([[5,4],[6,4],[5,5],[6,5],[5,6],[6,6],[4,6],[3,7],[2,8],[7,6],[8,7],[9,8],[5,7],[5,8],[6,8],[4,4],[3,3],[7,4],[8,3],[6,3],[0,2],[11,5],[0,6],[2,0],[11,8]]),
-    amber: [], seeds: cells([[4,2],[10,7]]),
-    tools: null, caveIn: null, struts: 0,
-    // M4 seeds (locked until M4): future amber (6,6) tusk root; threatened row y=6
+    amber: cells([[6,6],[5,4]]), seeds: cells([[4,2],[10,7]]),
+    tools: { brush: 10, chisel: 50 }, caveIn: { every: 6, row: 6 }, struts: 1,
   },
 ];
 
@@ -244,10 +238,14 @@ export function publicView(run) {
     w: run.level.w, h: run.level.h,
     turn: run.turn, budget: run.level.budget, cracks: run.cracks,
     phase: run.phase, fossilTotal: run.fossilTotal,
+    brushesLeft: run.brushesLeft, chiselsLeft: run.chiselsLeft,
+    strutsLeft: run.strutsLeft, caveIn: run.level.caveIn,
+    strutted: run.level.caveIn ? run.struttedRows.has(run.level.caveIn.row) : false,
     cells: run.grid.map((c) => ({
       x: c.x, y: c.y, state: c.state, marked: c.marked,
       clue: (c.state === 'brushed' || c.state === 'revealed') ? c.clue : null,
       bone: c.state === 'exposed' || c.state === 'extracted',
+      amber: c.amber, // resin flecks show on the surface: known fossil
     })),
   };
 }
@@ -277,13 +275,14 @@ function revealCell(run, cell, events) {
 }
 
 function checkEnd(run, events) {
-  const fossilDone = run.grid.every((c) =>
-    !c.fossil || c.marked || c.state === 'extracted');
+  const fossilDone = run.grid.every((c) => !c.fossil ||
+    (c.amber ? c.state === 'extracted' : (c.marked || c.state === 'extracted')));
   const earthDone = run.grid.every((c) => c.fossil || c.state === 'revealed');
   if (fossilDone && earthDone && run.cracks < MAX_CRACKS) {
     run.phase = 'won';
     run.score = Math.max(100,
-      1000 + (run.level.budget - run.turn) * 50 - run.cracks * 150);
+      1000 + (run.level.budget - run.turn) * 50 - run.cracks * 150 +
+      run.grid.filter((c) => c.state === 'extracted').length * 100);
     events.push({ type: 'win', turn: run.turn, score: run.score });
     return;
   }
@@ -306,7 +305,12 @@ function caveInCheck(run, events) {
   let buried = 0;
   for (const c of run.grid) {
     if (c.y !== ci.row) continue;
-    if (c.state === 'brushed') { c.state = 'covered'; buried++; }
+    // Earth slides back over the row: clues buried, open pits
+    // refilled (they must be chiselled again — bits and light),
+    // pins shaken loose. Exposed bone and lifted amber hold.
+    if (c.state === 'brushed' || c.state === 'revealed') {
+      c.state = 'covered'; buried++;
+    }
     if (c.marked && c.state !== 'exposed') { c.marked = false; buried++; }
   }
   events.push({ type: 'cavein', row: ci.row, buried });
@@ -325,6 +329,9 @@ export function act(run, tool, x, y) {
   if (tool === 'mark') {
     if (cell.state === 'revealed') return deny('That pit is open earth — nothing to pin.');
     if (cell.state === 'extracted') return deny('The amber is already lifted out.');
+    if (cell.amber && !cell.marked) return deny(cell.state === 'brushed'
+      ? 'Amber will not take a pin — it is brushed, so chisel lifts it clean.'
+      : 'Amber will not take a pin — brush it first, then chisel lifts it clean.');
     cell.marked = !cell.marked;
     events.push({ type: cell.marked ? 'mark' : 'unmark', x, y });
     checkEnd(run, events);
@@ -404,8 +411,8 @@ export function mulberry32(seed) {
 export function deduce(view) {
   const at = (x, y) => view.cells[y * view.w + x];
   const unknown = view.cells.filter((c) =>
-    (c.state === 'covered' || c.state === 'brushed') && !c.marked);
-  const knownFossil = view.cells.filter((c) => c.marked || c.bone).length;
+    (c.state === 'covered' || c.state === 'brushed') && !c.marked && !c.amber);
+  const knownFossil = view.cells.filter((c) => c.marked || c.bone || c.amber).length;
   const remaining = view.fossilTotal - knownFossil;
   const constraints = [];
   const frontierSet = new Set();
@@ -418,8 +425,8 @@ export function deduce(view) {
       const nx = c.x + dx; const ny = c.y + dy;
       if (nx < 0 || ny < 0 || nx >= view.w || ny >= view.h) continue;
       const n = at(nx, ny);
-      if (n.marked || n.bone) known++;
-      else if (n.state === 'covered' || n.state === 'brushed') {
+      if (n.marked || n.bone || n.amber) known++;
+      else if ((n.state === 'covered' || n.state === 'brushed') && !n.amber) {
         ns.push(key(nx, ny)); frontierSet.add(key(nx, ny));
       }
     }
@@ -488,20 +495,46 @@ export function deduce(view) {
 
 // The deduction bot: pins forced fossil, chisels forced earth, and
 // when the numbers prove nothing yet, brushes the covered block that
-// touches the most clues (a safe probe). Public inputs only.
-export function solveDig(level) {
+// touches the most clues (a safe probe). Public inputs only. It also
+// plays the depth systems: shores the threatened row first, lifts
+// brushed amber before a slump can re-cover it, and probes amber
+// blocks for their clue on the way to extraction. Ablation options
+// (tests): {strut:false} cave-in-blind, {amber:false} amber-blind,
+// {probeAll:true} economy-blind (brushes everything first).
+export function solveDig(level, opts = {}) {
   const run = createRun(level);
   const actions = [];
+  const doAct = (tool, x, y) => { actions.push({ tool, x, y }); return act(run, tool, x, y); };
   let guard = 0;
+  if (opts.probeAll) {
+    // Economy-blind: probe every covered block before deducing.
+    for (const c of [...run.grid]) {
+      if (run.phase !== 'playing') break;
+      const cell = cellAt(run, c.x, c.y);
+      if (cell.state === 'covered' && !cell.amber) doAct('brush', c.x, c.y);
+    }
+  }
   while (run.phase === 'playing' && guard++ < 500) {
     const view = publicView(run);
+    // Shore the threatened row before the first slump can bite.
+    if (view.caveIn && !view.strutted && view.strutsLeft > 0 && opts.strut !== false) {
+      doAct('strut', 0, view.caveIn.row);
+      continue;
+    }
+    // Lift brushed amber now: a slump would re-cover it, and the
+    // extraction is owed work either way.
+    const brushedAmber = view.cells.find((c) =>
+      c.amber && c.state === 'brushed');
+    if (brushedAmber && opts.amber !== false) {
+      doAct('chisel', brushedAmber.x, brushedAmber.y);
+      continue;
+    }
     const { forcedFossil, forcedEmpty } = deduce(view);
     let acted = false;
     for (const c of forcedFossil) {
       const cell = cellAt(run, c.x, c.y);
-      if (!cell.marked && cell.state !== 'extracted') {
-        actions.push({ tool: 'mark', x: c.x, y: c.y });
-        act(run, 'mark', c.x, c.y); acted = true;
+      if (!cell.marked && !cell.amber && cell.state !== 'extracted') {
+        doAct('mark', c.x, c.y); acted = true;
       }
     }
     if (run.phase !== 'playing') break;
@@ -512,25 +545,25 @@ export function solveDig(level) {
       .filter((c) => c.state === 'covered' || c.state === 'brushed')
       .sort((a, b) => (b.state === 'brushed') - (a.state === 'brushed'));
     if (empties.length) {
-      const c = empties[0];
-      actions.push({ tool: 'chisel', x: c.x, y: c.y });
-      act(run, 'chisel', c.x, c.y);
+      doAct('chisel', empties[0].x, empties[0].y);
       continue;
     }
     if (acted) continue;
-    // No forced move: brush the best probe.
+    // No forced move: brush the best probe. Covered amber counts
+    // double value — its clue plus a clean extraction next turn.
     const view2 = publicView(run);
-    const probes = view2.cells.filter((c) => c.state === 'covered' && !c.marked);
+    if (view2.brushesLeft !== null && view2.brushesLeft <= 0) break;
+    const probes = view2.cells.filter((c) =>
+      c.state === 'covered' && !c.marked && (opts.amber !== false || !c.amber));
     if (!probes.length) break;
     const clueCells = view2.cells.filter((c) => c.clue !== null);
     probes.sort((a, b) => {
       const score = (p) => clueCells.filter((c) =>
-        Math.abs(c.x - p.x) <= 1 && Math.abs(c.y - p.y) <= 1).length;
+        Math.abs(c.x - p.x) <= 1 && Math.abs(c.y - p.y) <= 1).length
+        + (p.amber ? 2.5 : 0);
       return score(b) - score(a) || a.y - b.y || a.x - b.x;
     });
-    const p = probes[0];
-    actions.push({ tool: 'brush', x: p.x, y: p.y });
-    act(run, 'brush', p.x, p.y);
+    doAct('brush', probes[0].x, probes[0].y);
   }
   return { actions, run };
 }
