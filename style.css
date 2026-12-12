@@ -264,3 +264,81 @@ body.crack-pulse .vignette { animation: crack-vignette 0.7s ease-out; }
 .tool-btn.tool-pulse { animation: tool-pulse 0.32s cubic-bezier(0.2, 1.6, 0.4, 1); }
 @keyframes tool-pulse { 0% { transform: translateY(-4px) scale(1); } 40% { transform: translateY(-9px) scale(1.09); } 100% { transform: translateY(-4px) scale(1); } }
 @media (max-width: 760px) { #hud-bone { display: none; } }
+
+/* ---------- M5 PEAK graphics/menu pass ---------- */
+/* Bone-paper with fibre grain + stitched inner rule on every panel. */
+.panel, #notes, .toast {
+  background:
+    repeating-linear-gradient(0deg, rgba(160,120,70,0.045) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(90deg, rgba(160,120,70,0.035) 0 2px, transparent 2px 6px),
+    radial-gradient(ellipse at 50% 0%, rgba(255,250,238,0.9), transparent 60%),
+    var(--panel-bg);
+}
+body.contrast .panel, body.contrast #notes, body.contrast .toast { background: #fffaf0; }
+/* Timber planks get grain streaks, not a flat gradient. */
+.hud-plank, #tray {
+  background:
+    repeating-linear-gradient(90deg, rgba(40,24,10,0.16) 0 3px, transparent 3px 46px),
+    repeating-linear-gradient(0deg, rgba(255,225,180,0.05) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, #7d5636, #54381e);
+}
+/* Menu fits a 720p desktop without scrolling: wider journal spread,
+   title on two lines but compact, dig cards in a 4x3 survey grid. */
+.panel-menu { width: min(880px, 96vw); padding: 20px 34px 16px; position: relative; }
+.panel-menu h1 { font-size: clamp(2.4rem, 5.6vw, 3.4rem); }
+.panel-menu .menu-blurb { margin-bottom: 10px; }
+.panel-menu .btn-primary { padding: 12px 20px; }
+.panel-menu .menu-label { margin: 12px 0 7px; }
+.dig-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.dig-card { width: auto; padding: 8px 8px 7px; position: relative; }
+.dig-card .card-name { font-size: 0.98rem; }
+.dig-card .card-meta { font-size: 0.8rem; }
+.dig-card .card-rank {
+  display: inline-block; margin-top: 3px; padding: 1px 9px;
+  background: radial-gradient(circle at 35% 30%, #e8a34c, var(--amber-deep) 75%);
+  color: #fff6e0; border-radius: 48% 52% 55% 45% / 52% 46% 54% 48%;
+  font-size: 0.8rem; box-shadow: 0 2px 5px rgba(58,36,16,0.4);
+}
+.panel-menu .menu-row { margin-top: 10px; }
+.panel-menu .menu-foot { margin-top: 9px; }
+/* Ammonite watermark stamped into the journal spread. */
+.menu-fossil {
+  position: absolute; right: 14px; top: 10px; width: 92px; height: 92px;
+  opacity: 0.16; pointer-events: none; transform: rotate(14deg);
+}
+/* End screens sit to the side: the freed skeleton stays on show
+   instead of hiding behind the card (M4 polish). */
+#screen-complete, #screen-gameover { justify-content: flex-end; padding-right: 4vw; }
+#screen-complete .panel, #screen-gameover .panel { width: min(430px, 94vw); }
+@media (max-width: 760px) {
+  .dig-cards { grid-template-columns: repeat(3, 1fr); }
+  .panel-menu { padding: 16px 16px 12px; }
+  .menu-fossil { display: none; }
+  #screen-complete, #screen-gameover { justify-content: center; padding-right: 18px; }
+}
+@media (max-height: 560px) {
+  .panel-menu h1 { font-size: 1.9rem; }
+  .panel-menu .menu-blurb, .panel-menu .menu-foot { display: none; }
+}
+/* Menu as an open journal spread: title page left, survey grid right. */
+.panel-menu { width: min(1020px, 97vw); }
+.menu-cols { display: grid; grid-template-columns: 0.92fr 1.35fr; gap: 30px; align-items: center; }
+.menu-left { border-right: 1.5px dashed rgba(110,74,44,0.45); padding-right: 28px; }
+.menu-right .menu-label { margin-top: 0; }
+.dig-cards { grid-template-columns: repeat(3, 1fr); }
+.panel, #notes, .toast {
+  background:
+    repeating-linear-gradient(0deg, rgba(160,120,70,0.028) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(90deg, rgba(160,120,70,0.022) 0 2px, transparent 2px 11px),
+    radial-gradient(ellipse at 50% 0%, rgba(255,250,238,0.9), transparent 60%),
+    var(--panel-bg);
+}
+body.contrast .panel, body.contrast #notes, body.contrast .toast { background: #fffaf0; }
+@media (max-width: 860px) {
+  .menu-cols { grid-template-columns: 1fr; gap: 6px; }
+  .menu-left { border-right: none; padding-right: 0; }
+  .dig-cards { grid-template-columns: repeat(3, 1fr); }
+}
+
+.menu-fossil { right: auto; left: 16px; top: 14px; z-index: 0; }
+.menu-cols { position: relative; z-index: 1; }

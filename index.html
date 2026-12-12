@@ -6,7 +6,7 @@
 <title>The Amber Dig — a fossil-excavation deduction puzzle</title>
 <meta name="description" content="The Amber Dig: a 3D fossil-excavation deduction puzzle. Brush the earth, read the numbers, pin the skeleton, and clear the dig before the last light — without cracking the bone.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.4.0">
+<link rel="stylesheet" href="style.css?v=0.5.0">
 <script type="importmap">
 {
   "imports": {
@@ -77,6 +77,13 @@
 <!-- Main menu over the live dig site -->
 <div id="screen-menu" class="overlay open">
   <div class="panel panel-menu">
+    <svg class="menu-fossil" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 50 m-6 0 a6 6 0 1 1 12 0 a12 12 0 1 1 -24 0 a19 19 0 1 1 38 0 a27 27 0 1 1 -54 0 a36 36 0 1 1 72 0"
+        fill="none" stroke="#8a5a33" stroke-width="5" stroke-linecap="round"/>
+      <path d="M50 14v14M78 30l-10 10M86 58H71M68 84l-9-12M36 86l6-14M15 64l14-5M16 36l13 7"
+        stroke="#8a5a33" stroke-width="3.4" stroke-linecap="round"/>
+    </svg>
+    <div class="menu-cols"><div class="menu-left">
     <p class="title-rule" aria-hidden="true"><span></span><span class="title-amber" aria-hidden="true"></span><span></span></p>
     <h1>THE AMBER<br>DIG</h1>
     <p class="title-sub">— brush · deduce · pin the skeleton —</p>
@@ -84,6 +91,7 @@
       earth to read its numbers, pin every bone by deduction, and clear
       the dig before the last light — without cracking it.</p>
     <button id="btn-play" class="btn btn-primary" type="button">Take up the brush</button>
+    </div><div class="menu-right">
     <p class="menu-label">Dig sites</p>
     <div id="dig-cards" class="dig-cards"></div>
     <div class="menu-row">
@@ -93,7 +101,8 @@
     </div>
     <p class="menu-foot">Click a block · one tap, one tool · pins are free</p>
   </div>
-</div>
+    </div></div>
+  </div>
 
 <div id="screen-how" class="overlay">
   <div class="panel">
@@ -158,6 +167,6 @@
   </div>
 </div>
 
-<script type="module" src="game.js?v=0.4.0"></script>
+<script type="module" src="game.js?v=0.5.0"></script>
 </body>
 </html>

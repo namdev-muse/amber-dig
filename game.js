@@ -1,4 +1,4 @@
-// The Amber Dig v0.4.0 — 3D fossil-excavation deduction puzzle.
+// The Amber Dig v0.5.0 — 3D fossil-excavation deduction puzzle.
 // Three.js 0.160.0 pinned import map, no build step. Pure sim in
 // physics.js; this file is presentation, input and juice only.
 // Discrete taps only: click a block / tap a tool / key taps.
@@ -220,9 +220,56 @@ const brushedTex = canvasTexture(256, (ctx, s) => {
   ctx.strokeRect(4, 4, s - 8, s - 8);
 });
 const pitTex = canvasTexture(256, (ctx, s) => {
-  ctx.fillStyle = '#9a7148'; ctx.fillRect(0, 0, s, s);
-  speckle(ctx, s, 500, ['#7d5836', '#b58a5c', '#5f4128'], 1, 5);
+  // Open pit floor: deep shadowed earth, far darker than standing
+  // blocks so cleared earth reads at a glance (M5 readability fix).
+  ctx.fillStyle = '#5f3f24'; ctx.fillRect(0, 0, s, s);
+  speckle(ctx, s, 700, ['#4a3018', '#7d5836', '#8a6a42', '#3c2812'], 1, 6);
+  for (let i = 0; i < 26; i++) { // rubble chunks
+    ctx.fillStyle = i % 2 ? 'rgba(150,112,72,0.8)' : 'rgba(60,40,20,0.8)';
+    ctx.beginPath();
+    ctx.ellipse(Math.random() * s, Math.random() * s,
+      4 + Math.random() * 9, 3 + Math.random() * 6, Math.random() * 3, 0, 7);
+    ctx.fill();
+  }
 });
+// Mesa strata: banded sandstone with a hard caprock line.
+const mesaTex = canvasTexture(256, (ctx, s) => {
+  const bands = ['#b57f4e', '#c99a63', '#a8744a', '#d9ab7c', '#9a6a42', '#caa06b'];
+  let y = 0;
+  for (let i = 0; y < s; i++) {
+    const h = 14 + Math.random() * 26;
+    ctx.fillStyle = bands[i % bands.length]; ctx.fillRect(0, y, s, h + 2); y += h;
+  }
+  speckle(ctx, s, 500, ['#8a5f36', '#e8cba0'], 1, 4);
+  ctx.fillStyle = 'rgba(90,58,32,0.85)'; ctx.fillRect(0, 0, s, 12); // caprock
+});
+// Trampled apron around the dig frame: packed, darker, worked earth.
+const apronTex = canvasTexture(256, (ctx, s) => {
+  ctx.fillStyle = '#c49a63'; ctx.fillRect(0, 0, s, s);
+  speckle(ctx, s, 1100, ['#a87c4c', '#d9b380', '#8a6238'], 1, 5);
+  for (let i = 0; i < 40; i++) { // boot scuffs
+    ctx.strokeStyle = 'rgba(110,74,44,0.28)'; ctx.lineWidth = 2.5;
+    const x = Math.random() * s; const y = Math.random() * s;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.lineTo(x + 14 - Math.random() * 28, y + 6 - Math.random() * 12); ctx.stroke();
+  }
+});
+apronTex.repeat.set(4, 4);
+mesaTex.repeat.set(4, 1.6);
+// Earth-top variants: no two neighbouring blocks share a tint (M5).
+const earthTopVariants = ['#d9b380', '#cfa66e', '#e2bc88', '#c79c60', '#d3ac74'].map((base) =>
+  canvasTexture(256, (ctx, s) => {
+    ctx.fillStyle = base; ctx.fillRect(0, 0, s, s);
+    speckle(ctx, s, 650, ['#c49a63', '#ecd2a4', '#a87c4c', '#8a5f36'], 1, 5);
+    for (let i = 0; i < 12; i++) { // hairline sun cracks
+      ctx.strokeStyle = 'rgba(110,74,44,0.35)'; ctx.lineWidth = 1.4;
+      const x = Math.random() * s; const y = Math.random() * s;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.lineTo(x + 30 - Math.random() * 60, y + 18 - Math.random() * 36); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(110,74,44,0.5)'; ctx.lineWidth = 7;
+    ctx.strokeRect(4, 4, s - 8, s - 8);
+  }));
 const sandTex = canvasTexture(512, (ctx, s) => {
   ctx.fillStyle = '#e0ba88'; ctx.fillRect(0, 0, s, s);
   speckle(ctx, s, 1600, ['#cfa672', '#f0d2a2', '#b98f5c'], 1, 4);
@@ -284,12 +331,22 @@ const MAT = {
   sageDark: new THREE.MeshStandardMaterial({ color: 0x5c6e42, roughness: 1 }),
   terracotta: new THREE.MeshStandardMaterial({ color: 0xb4552d, roughness: 0.8 }),
   rock: new THREE.MeshStandardMaterial({ color: 0xa88a68, roughness: 1, flatShading: true }),
-  mesaA: new THREE.MeshStandardMaterial({ color: 0xc08a5c, roughness: 1, flatShading: true }),
-  mesaB: new THREE.MeshStandardMaterial({ color: 0xa8744a, roughness: 1, flatShading: true }),
-  mesaC: new THREE.MeshStandardMaterial({ color: 0xd9ab7c, roughness: 1, flatShading: true }),
+  mesaA: new THREE.MeshStandardMaterial({ map: mesaTex, color: 0xf2dcbc, roughness: 1, flatShading: true }),
+  mesaB: new THREE.MeshStandardMaterial({ map: mesaTex, color: 0xdec09c, roughness: 1, flatShading: true }),
+  mesaC: new THREE.MeshStandardMaterial({ map: mesaTex, color: 0xffeccf, roughness: 1, flatShading: true }),
   sand: new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1 }),
+  apron: new THREE.MeshStandardMaterial({ map: apronTex, roughness: 1 }),
+  dryGrass: new THREE.MeshStandardMaterial({ color: 0xc9a85c, roughness: 1 }),
+  lantern: new THREE.MeshStandardMaterial({
+    color: 0xffc46b, roughness: 0.3, emissive: 0xcc7a1a, emissiveIntensity: 0.9,
+  }),
   string: new THREE.LineBasicMaterial({ color: 0x6e4a2c }),
 };
+const earthTopMats = earthTopVariants.map((map) =>
+  new THREE.MeshStandardMaterial({ map, roughness: 0.95 }));
+// Deterministic per-cell variant so neighbours differ but a rebuild
+// (restart / cave-in re-cover) keeps the same face.
+const topMatFor = (x, y) => earthTopMats[(x * 3 + y * 7 + ((x + y) % 2)) % earthTopMats.length];
 
 // ---------- world dressing (layered: foreground / dig / mesas) ----------
 const world = new THREE.Group();
@@ -313,10 +370,9 @@ function buildEnvironment() {
 
   // Layered mesas / buttes ringing the site (background silhouettes).
   const mesaDefs = [
-    [-30, -42, 26, 9, 12, MAT.mesaB], [4, -52, 34, 13, 14, MAT.mesaA],
-    [34, -40, 22, 8, 11, MAT.mesaC], [-46, -18, 18, 7, 10, MAT.mesaA],
-    [48, -14, 20, 10, 12, MAT.mesaB], [-40, 16, 16, 5, 9, MAT.mesaC],
-    [44, 18, 18, 6, 10, MAT.mesaA], [0, -66, 44, 17, 16, MAT.mesaB],
+    [-38, -56, 30, 6.5, 13, MAT.mesaB], [6, -68, 38, 9, 15, MAT.mesaA],
+    [42, -52, 26, 6, 12, MAT.mesaC], [-58, -24, 22, 5, 11, MAT.mesaA],
+    [60, -20, 24, 7, 13, MAT.mesaB], [-6, -86, 52, 9.5, 18, MAT.mesaB],
   ];
   for (const [x, z, w, h, d, mat] of mesaDefs) {
     const mesa = new THREE.Group();
@@ -331,19 +387,43 @@ function buildEnvironment() {
     world.add(mesa);
   }
 
-  // Sage scrub tufts + scattered rocks (foreground/midground).
+  // Trampled apron the crew works on, under and around the frame.
+  const apron = new THREE.Mesh(new THREE.CircleGeometry(11.5, 40), MAT.apron);
+  apron.rotation.x = -Math.PI / 2; apron.position.y = -0.6;
+  apron.scale.set(1.15, 0.9, 1);
+  apron.receiveShadow = true;
+  world.add(apron);
+
+  // Sage scrub: authored clusters (3 leaning cones + dry grass spikes),
+  // never a lone primitive cone (M5).
   const tuftGeo = new THREE.ConeGeometry(0.34, 0.62, 6);
-  for (let i = 0; i < 90; i++) {
+  const grassGeo = new THREE.ConeGeometry(0.07, 0.55, 5);
+  for (let i = 0; i < 60; i++) {
     const a = Math.random() * Math.PI * 2;
     const r = 9.5 + Math.random() * 30;
     const x = Math.cos(a) * r; const z = Math.sin(a) * r * 0.8 - 4;
     if (Math.abs(x) < 8.5 && Math.abs(z) < 7.5) continue;
-    const tuft = new THREE.Mesh(tuftGeo, Math.random() < 0.5 ? MAT.sage : MAT.sageDark);
-    tuft.position.set(x, -0.35, z);
-    tuft.scale.setScalar(0.7 + Math.random() * 1.1);
-    tuft.rotation.y = Math.random() * 3;
-    tuft.castShadow = true;
-    world.add(tuft); scrubMeshes.push(tuft);
+    const cluster = new THREE.Group();
+    const s = 0.7 + Math.random() * 1.1;
+    for (let j = 0; j < 3; j++) {
+      const tuft = new THREE.Mesh(tuftGeo, Math.random() < 0.5 ? MAT.sage : MAT.sageDark);
+      tuft.position.set((j - 1) * 0.26, 0.22, (j % 2) * 0.22 - 0.1);
+      tuft.scale.setScalar(0.75 + Math.random() * 0.55);
+      tuft.rotation.set((Math.random() - 0.5) * 0.35, Math.random() * 3,
+        (Math.random() - 0.5) * 0.35);
+      tuft.castShadow = true;
+      cluster.add(tuft);
+    }
+    for (let j = 0; j < 2; j++) {
+      const spike = new THREE.Mesh(grassGeo, MAT.dryGrass);
+      spike.position.set((Math.random() - 0.5) * 0.6, 0.24, (Math.random() - 0.5) * 0.6);
+      spike.rotation.set((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5);
+      cluster.add(spike);
+    }
+    cluster.position.set(x, -0.6, z);
+    cluster.scale.setScalar(s);
+    cluster.rotation.y = Math.random() * 3;
+    world.add(cluster); scrubMeshes.push(cluster);
   }
   const rockGeo = new THREE.DodecahedronGeometry(0.4, 0);
   for (let i = 0; i < 46; i++) {
@@ -380,7 +460,7 @@ function buildEnvironment() {
   const barrow = new THREE.Group();
   const tray = box(1.5, 0.42, 0.95, MAT.sageDark, 0, 0.62, 0, barrow);
   tray.rotation.z = -0.06;
-  const heap = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8), MAT.earthSide);
+  const heap = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8), MAT.apron);
   heap.scale.set(1.25, 0.5, 0.8); heap.position.set(0, 0.85, 0);
   heap.castShadow = true; barrow.add(heap);
   const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.12, 18), MAT.timber);
@@ -395,6 +475,84 @@ function buildEnvironment() {
   camp.add(barrow);
   camp.position.set(9.4, -0.6, 1.8);
   world.add(camp);
+
+  // Spoil heaps where cleared earth goes, with a shovel stuck in one.
+  for (const [hx, hz, hs] of [[-8.2, 5.6, 1.5], [8.4, 5.2, 1.25], [-7.4, -5.4, 1.05]]) {
+    const heap = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.05, 9), MAT.apron);
+    heap.position.set(hx, -0.18, hz);
+    heap.scale.set(hs, hs * 0.85, hs);
+    heap.rotation.y = hx * 1.7;
+    heap.castShadow = true; heap.receiveShadow = true;
+    world.add(heap);
+  }
+  {
+    const shovel = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.7, 8), MAT.timber);
+    shaft.position.y = 0.85; shaft.castShadow = true; shovel.add(shaft);
+    const blade = box(0.34, 0.5, 0.06, MAT.sageDark, 0, 0.05, 0, shovel);
+    blade.rotation.x = 0.25;
+    box(0.42, 0.09, 0.09, MAT.timber, 0, 1.72, 0, shovel); // T grip
+    shovel.position.set(-7.9, 0.25, 5.3);
+    shovel.rotation.z = 0.42; shovel.rotation.y = 0.6;
+    world.add(shovel);
+    // Bucket beside the heap.
+    const bucket = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.34, 0.26, 0.55, 12, 1, true), MAT.terracotta);
+    bucket.position.set(-6.7, -0.33, 6.1);
+    bucket.castShadow = true;
+    world.add(bucket);
+  }
+  // Survey tripod (theodolite) watching the grid from the south-east.
+  {
+    const tripod = new THREE.Group();
+    for (let i = 0; i < 3; i++) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.9, 8), MAT.timber);
+      const a = (i / 3) * Math.PI * 2;
+      leg.position.set(Math.cos(a) * 0.42, 0.9, Math.sin(a) * 0.42);
+      leg.rotation.set(Math.sin(a) * 0.42, 0, -Math.cos(a) * 0.42);
+      leg.castShadow = true;
+      tripod.add(leg);
+    }
+    box(0.52, 0.34, 0.4, MAT.terracotta, 0, 1.92, 0, tripod);
+    const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.62, 10), MAT.amber);
+    scope.rotation.x = Math.PI / 2 - 0.35;
+    scope.position.set(0, 2.12, -0.1);
+    scope.castShadow = true;
+    tripod.add(scope);
+    tripod.position.set(8.8, -0.6, -6.6);
+    tripod.rotation.y = 0.8;
+    world.add(tripod);
+  }
+  // Half-buried ribs west of the tent: the last dig's leavings.
+  for (let i = 0; i < 4; i++) {
+    const rib = new THREE.Mesh(
+      new THREE.TorusGeometry(1.15 - i * 0.14, 0.11, 8, 16, Math.PI * 0.95), MAT.boneDark);
+    rib.position.set(-11.5 + i * 0.85, -0.55, -3.4 - i * 0.22);
+    rib.rotation.z = 0.12;
+    rib.castShadow = true;
+    world.add(rib);
+  }
+  // Lantern stakes at the apron corners — the crew works to last light.
+  for (const [lx, lz] of [[-8.8, 7.6], [8.8, 7.6], [-8.8, -7.2], [8.8, -7.2]]) {
+    const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.3, 8), MAT.timber);
+    stake.position.set(lx, 0.55, lz); stake.castShadow = true;
+    world.add(stake);
+    const lamp = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), MAT.lantern);
+    lamp.position.set(lx, 1.78, lz);
+    world.add(lamp);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.2, 8), MAT.terracotta);
+    cap.position.set(lx, 2.02, lz); cap.castShadow = true;
+    world.add(cap);
+  }
+  // Foreground boulders framing the shot (bottom corners, out of play).
+  for (const [bx, bz, bs] of [[-11.5, 10.5, 2.1], [12, 11, 1.7], [-13, 6.5, 1.3]]) {
+    const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), MAT.rock);
+    boulder.position.set(bx, -0.9, bz);
+    boulder.scale.set(bs, bs * 0.62, bs * 0.85);
+    boulder.rotation.set(0.4, bx, 0.2);
+    boulder.castShadow = true; boulder.receiveShadow = true;
+    world.add(boulder);
+  }
 
   // String flags across the back of the dig: poles + pennant triangles.
   const flagColors = [MAT.terracotta, MAT.amber, MAT.sage, MAT.bone];
@@ -515,16 +673,23 @@ function makeBone(cell) {
   // Authored bone: a rib arc + knob ends, rotated per cell so the
   // exposed skeleton reads as one creature, not repeated stamps.
   const g = new THREE.Group();
-  const rib = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.1, 8, 14, Math.PI * 1.15),
+  const rib = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.13, 8, 14, Math.PI * 1.15),
     cell.amber ? MAT.amber : MAT.bone);
   rib.rotation.x = Math.PI / 2;
   rib.rotation.z = ((cell.x * 7 + cell.y * 13) % 6) * 0.5;
   rib.castShadow = true;
   g.add(rib);
+  // Vertebra disc at the rib's heart so exposed cells read as skeleton,
+  // not scattered rings (M5).
+  const vert = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.18, 10),
+    cell.amber ? MAT.amber : MAT.boneDark);
+  vert.position.y = 0.04;
+  vert.castShadow = true;
+  g.add(vert);
   for (const s of [-1, 1]) {
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8),
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8),
       cell.amber ? MAT.amber : MAT.boneDark);
-    knob.position.set(0.3 * s, 0.02, 0.14 * s);
+    knob.position.set(0.36 * s, 0.02, 0.16 * s);
     knob.castShadow = true;
     g.add(knob);
   }
@@ -580,14 +745,19 @@ function buildDig(level) {
   floor.castShadow = false;
 
   const blockGeo = new THREE.BoxGeometry(CELL * 0.94, 0.85, CELL * 0.94);
-  const plateGeo = new THREE.PlaneGeometry(0.98, 0.98);
+  const plateGeo = new THREE.PlaneGeometry(1.14, 1.14);
+  const pebbleGeo = new THREE.DodecahedronGeometry(0.09, 0);
+  const rubbleGeo = new THREE.DodecahedronGeometry(0.13, 0);
   for (const cell of state.run.grid) {
     const { wx, wz } = cellWorld(level, cell.x, cell.y);
     const group = new THREE.Group();
     group.position.set(wx, 0, wz);
     const block = new THREE.Mesh(blockGeo, [
-      MAT.earthSide, MAT.earthSide, MAT.earthTop, MAT.pit, MAT.earthSide, MAT.earthSide,
+      MAT.earthSide, MAT.earthSide, topMatFor(cell.x, cell.y), MAT.pit,
+      MAT.earthSide, MAT.earthSide,
     ]);
+    // Slight per-block height jitter: hand-dug earth, not a waffle iron.
+    block.scale.y = 0.94 + ((cell.x * 5 + cell.y * 11) % 4) * 0.045;
     block.position.y = -0.05;
     block.castShadow = true; block.receiveShadow = true;
     block.userData.cell = { x: cell.x, y: cell.y };
@@ -606,6 +776,32 @@ function buildDig(level) {
     pitPlate.position.y = -0.5;
     pitPlate.visible = false;
     group.add(pitPlate);
+    // Pebbles resting on standing earth (deterministic per cell).
+    const pebbles = new THREE.Group();
+    const seedN = (cell.x * 13 + cell.y * 29) % 3;
+    for (let i = 0; i < seedN; i++) {
+      const p = new THREE.Mesh(pebbleGeo, MAT.rock);
+      p.position.set(((cell.x * 7 + i * 17) % 10) / 10 - 0.45, 0.4,
+        ((cell.y * 11 + i * 13) % 10) / 10 - 0.45);
+      p.scale.set(1, 0.55, 0.8);
+      p.rotation.y = i * 1.9 + cell.x;
+      p.castShadow = true;
+      pebbles.add(p);
+    }
+    group.add(pebbles);
+    // Rubble in the open pit so cleared cells have authored form.
+    const rubble = new THREE.Group();
+    for (let i = 0; i < 3; i++) {
+      const r = new THREE.Mesh(rubbleGeo, i % 2 ? MAT.rock : MAT.earthSide);
+      r.position.set(((cell.x * 3 + i * 19) % 10) / 10 - 0.45, -0.5,
+        ((cell.y * 7 + i * 23) % 10) / 10 - 0.45);
+      r.scale.set(1, 0.6, 0.85);
+      r.rotation.set(i, cell.x + i * 2, 0.4);
+      r.castShadow = true;
+      rubble.add(r);
+    }
+    rubble.visible = false;
+    group.add(rubble);
     const bone = makeBone(cell);
     bone.position.y = -0.42;
     bone.visible = false;
@@ -650,6 +846,7 @@ function buildDig(level) {
     digGroup.add(group);
     cellViews.set(cell.x + ',' + cell.y, {
       group, block, plate, pitPlate, bone, pin, fleck, crackMark,
+      pebbles, rubble, restScaleY: block.scale.y,
       shownState: null, shownMarked: false,
     });
   }
@@ -706,8 +903,10 @@ function syncDig(instant = false, origin = null) {
       v.plate.visible = cell.state === 'brushed';
       v.pitPlate.visible = isPit;
       v.bone.visible = isBone;
+      if (v.pebbles) v.pebbles.visible = !isPit && !isBone;
+      if (v.rubble) v.rubble.visible = isPit;
       v.block.material = [MAT.earthSide, MAT.earthSide,
-        cell.state === 'brushed' ? MAT.brushedTop : MAT.earthTop,
+        cell.state === 'brushed' ? MAT.brushedTop : topMatFor(cell.x, cell.y),
         MAT.pit, MAT.earthSide, MAT.earthSide];
       const targetY = isPit || isBone ? -0.95 : -0.05;
       const stagger = origin && !instant
@@ -722,7 +921,7 @@ function syncDig(instant = false, origin = null) {
           v.block.position.y = fromY + (targetY - fromY) * easeOut(k);
           const s = 1 - 0.25 * k;
           v.block.scale.set(s, 1, s);
-        }, () => { v.block.visible = false; v.block.scale.set(1, 1, 1); }, stagger);
+        }, () => { v.block.visible = false; v.block.scale.set(1, v.restScaleY, 1); }, stagger);
         v.bone.scale.setScalar(0.4);
         tween(0.5, (k) => v.bone.scale.setScalar(0.4 + 0.6 * easeBack(k)), null, stagger);
       } else {
@@ -731,8 +930,9 @@ function syncDig(instant = false, origin = null) {
         v.block.position.y = targetY;
         v.plate.scale.setScalar(0.3);
         tween(0.32, (k) => v.plate.scale.setScalar(0.3 + 0.7 * easeBack(k)), null, stagger);
-        tween(0.22, (k) => { v.block.scale.y = 1 - 0.12 * Math.sin(k * Math.PI); },
-          () => { v.block.scale.y = 1; }, stagger);
+        tween(0.22, (k) => {
+          v.block.scale.y = v.restScaleY * (1 - 0.12 * Math.sin(k * Math.PI));
+        }, () => { v.block.scale.y = v.restScaleY; }, stagger);
       }
     }
     if (v.fleck) {
@@ -761,12 +961,37 @@ function syncDig(instant = false, origin = null) {
   }
 }
 
-// Hover / cursor survey ring.
-const ring = new THREE.Mesh(
-  new THREE.RingGeometry(CELL * 0.52, CELL * 0.62, 4),
-  new THREE.MeshBasicMaterial({ color: 0xe09a2b, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
-ring.rotation.x = -Math.PI / 2;
-ring.rotation.z = Math.PI / 4;
+// Hover / cursor survey ring: a dark underlay + bright tool-coloured
+// frame + corner brackets, readable on pale earth and in dark pits
+// alike (M5 contrast fix — the old thin amber ring vanished on sand).
+const ring = new THREE.Group();
+const ringMat = new THREE.MeshBasicMaterial({
+  color: 0xe09a2b, transparent: true, opacity: 0.95,
+  side: THREE.DoubleSide, depthWrite: false,
+});
+{
+  const under = new THREE.Mesh(
+    new THREE.RingGeometry(CELL * 0.5, CELL * 0.66, 4),
+    new THREE.MeshBasicMaterial({
+      color: 0x3a2415, transparent: true, opacity: 0.85,
+      side: THREE.DoubleSide, depthWrite: false,
+    }));
+  under.rotation.x = -Math.PI / 2; under.rotation.z = Math.PI / 4;
+  under.position.y = -0.012;
+  ring.add(under);
+  const frame = new THREE.Mesh(
+    new THREE.RingGeometry(CELL * 0.54, CELL * 0.62, 4), ringMat);
+  frame.rotation.x = -Math.PI / 2; frame.rotation.z = Math.PI / 4;
+  ring.add(frame);
+  // Corner brackets: short timber-dark ticks pointing inward.
+  const tickMat = new THREE.MeshBasicMaterial({ color: 0x3a2415, depthWrite: false });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.09), tickMat);
+    tick.position.set(sx * CELL * 0.44, 0.01, sz * CELL * 0.44);
+    tick.rotation.y = sx * sz * Math.PI / 4;
+    ring.add(tick);
+  }
+}
 ring.position.y = 0.44;
 ring.visible = false;
 scene.add(ring);
@@ -781,7 +1006,7 @@ function placeRing(x, y) {
   ring.position.y = !cell ? 0.44
     : (cell.state === 'revealed' || cell.state === 'exposed' || cell.state === 'extracted') ? -0.44
     : cell.state === 'brushed' ? 0.42 : 0.44;
-  ring.material.color.setHex(state.ringFlash > 0 ? 0xc23b22 : RING_COLORS[state.tool]);
+  ringMat.color.setHex(state.ringFlash > 0 ? 0xc23b22 : RING_COLORS[state.tool]);
   ring.visible = state.screen === 'playing';
 }
 
@@ -792,7 +1017,7 @@ function toast(msg) {
   $('toast').classList.add('show');
   $('sr-status').textContent = msg;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3400);
 }
 function clearToast() {
   clearTimeout(toastTimer);
@@ -1051,7 +1276,11 @@ function finishDig() {
       `${level.creature[0].toUpperCase() + level.creature.slice(1)}, pinned and cleared in ` +
       `${run.turn} turns (par ${level.par})` +
       (run.cracks ? `, with ${run.cracks} crack${run.cracks > 1 ? 's' : ''} in the bone.` : ', uncracked.');
-    $('complete-score').textContent = run.score + ' pts';
+    // Reconcile with the HUD's running score (M4 polish): show the
+    // dig-work points the HUD tracked plus the completion bonus.
+    const digPts = liveScore();
+    $('complete-score').textContent =
+      `${run.score} pts — dig work ${digPts} + last light ${run.score - digPts}`;
     $('btn-next').textContent = level.id < LEVELS.length ? 'Next dig site' : 'Back to camp';
     sfx.win(); flashScreen();
     state.flagEnergy = 1; // string flags snap in the evening breeze
@@ -1370,10 +1599,12 @@ function frameCamera(dt) {
   if (state.screen === 'menu' || state.screen === 'how' || state.screen === 'settings') {
     const a = Math.sin(elapsed * 0.07) * 0.55;
     tx = Math.sin(a) * dist * 0.95;
-    ty = dist * 0.55;
+    ty = dist * 0.47;
     tz = Math.cos(a) * dist * 0.95;
   } else {
-    tx = 0; ty = dist * 0.68; tz = dist * 0.94;
+    // Lower than M4: mesas + dawn sky enter the top of frame instead
+    // of flat sand to the horizon (M5 layered-background fix).
+    tx = 0; ty = dist * 0.6; tz = dist * 1.0;
   }
   const k = 1 - Math.pow(0.0015, dt); // smooth follow
   camera.position.x += (tx - camera.position.x) * k;
@@ -1384,16 +1615,19 @@ function frameCamera(dt) {
   const sh = state.trauma * state.trauma * 0.35;
   camera.position.x += (Math.random() - 0.5) * sh;
   camera.position.y += (Math.random() - 0.5) * sh;
-  camera.lookAt(0, -0.2, -0.7);
+  camera.lookAt(0, -0.2, -1.1);
 }
 let lastT = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (now - lastT) / 1000);
+  const dtRaw = (now - lastT) / 1000;
+  const dt = Math.min(0.05, dtRaw);
   lastT = now;
   elapsed += dt;
-  updateTweens(dt);
-  updateBursts(dt);
+  // Tweens/bursts run on real time (capped) so feedback completes in
+  // its stated duration even when frame rate dips (M5).
+  updateTweens(Math.min(0.25, dtRaw));
+  updateBursts(Math.min(0.25, dtRaw));
   // Ambient life: flags flutter, scrub sways, dust drifts, ring pulses.
   state.flagEnergy = Math.max(0, state.flagEnergy - dt * 0.25);
   const flagAmp = 0.2 + state.clearedFrac * 0.22 + state.flagEnergy * 0.55;
@@ -1421,8 +1655,8 @@ function loop(now) {
   }
   if (ring.visible) {
     const s = 1 + Math.sin(elapsed * 5) * 0.045;
-    ring.scale.set(s, s, 1);
-    ring.material.opacity = 0.75 + Math.sin(elapsed * 5) * 0.2;
+    ring.scale.set(s, 1, s);
+    ringMat.opacity = 0.75 + Math.sin(elapsed * 5) * 0.2;
   }
   frameCamera(dt);
   renderer.render(scene, camera);

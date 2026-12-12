@@ -37,7 +37,7 @@ or `B`/`C`/`F`/`T` select brush/chisel/pin/strut · arrow keys / WASD move the
 survey ring · `Enter`/`Space` works the ringed block · `R` restarts ·
 `Esc` pauses. Every input is a discrete tap.
 
-## The digs (v0.4.0)
+## The digs (v0.5.0)
 
 | Dig | Site | Below | Par | Light |
 |-----|------|-------|-----|-------|

@@ -1,4 +1,4 @@
-// The Amber Dig v0.4.0 — pure deterministic sim (no DOM, no Three.js,
+// The Amber Dig v0.5.0 — pure deterministic sim (no DOM, no Three.js,
 // no Math.random). One readable verb: work a covered earth block with
 // the selected tool. A brushed block shows a number clue: how many of
 // its 8 neighbouring cells hold fossil bone. The fossil is an authored
@@ -47,7 +47,7 @@
 // solving over the public clue state only — it never peeks at the
 // buried layout), never by formula.
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 export const TOOLS = ['brush', 'chisel', 'mark', 'strut'];
 export const MAX_CRACKS = 2;
@@ -280,9 +280,13 @@ function checkEnd(run, events) {
   const earthDone = run.grid.every((c) => c.fossil || c.state === 'revealed');
   if (fossilDone && earthDone && run.cracks < MAX_CRACKS) {
     run.phase = 'won';
+    // Score = the HUD's running dig-work points (earth 10, pin 40,
+    // amber 100, crack -150) + a last-light bonus, so the number the
+    // player watched all dig reconciles with the final card (M5).
     run.score = Math.max(100,
-      1000 + (run.level.budget - run.turn) * 50 - run.cracks * 150 +
-      run.grid.filter((c) => c.state === 'extracted').length * 100);
+      revealedCount(run) * 10 + markedCount(run) * 40 +
+      run.grid.filter((c) => c.state === 'extracted').length * 100 -
+      run.cracks * 150 + (run.level.budget - run.turn) * 50);
     events.push({ type: 'win', turn: run.turn, score: run.score });
     return;
   }
