@@ -1,4 +1,4 @@
-// The Amber Dig v0.5.0 — headless render check: menu over the live
+// The Amber Dig v1.0.0 — headless render check: menu over the live
 // dig site, screens, settings toggles, a full deduction-bot
 // playthrough of dig 1 through the public hooks at par, denials,
 // keyboard play, pause/restart, crack fail + retry, deep links,
@@ -16,7 +16,7 @@ try {
   await game.goto();
   let inf = await info();
   check('menu screen over live dig site', inf.screen === 'menu', JSON.stringify(inf));
-  check('version is 0.3.0', inf.version === '0.5.0');
+  check('version is 1.0.0', inf.version === '1.0.0');
   const menuText = await page.locator('#screen-menu').innerText();
   check('menu title is THE AMBER DIG', /AMBER/.test(menuText) && /DIG/.test(menuText));
   check('no engine or version text on the menu', !/three\.js|0\.2\.0/i.test(menuText));

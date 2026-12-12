@@ -1,4 +1,4 @@
-// The Amber Dig v0.5.0 — capture the README / scorecard evidence set
+// The Amber Dig v1.0.0 — capture the README / scorecard evidence set
 // into docs/screenshots/: menu, active play at three sizes, dig 2
 // chisel risk, dig 3, complete, game-over, and a brush motion pair.
 // Run: node tests/screenshots.js
