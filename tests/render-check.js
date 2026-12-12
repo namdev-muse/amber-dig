@@ -1,4 +1,4 @@
-// The Amber Dig v0.2.0 — headless render check: menu over the live
+// The Amber Dig v0.3.0 — headless render check: menu over the live
 // dig site, screens, settings toggles, a full deduction-bot
 // playthrough of dig 1 through the public hooks at par, denials,
 // keyboard play, pause/restart, crack fail + retry, deep links,
@@ -16,7 +16,7 @@ try {
   await game.goto();
   let inf = await info();
   check('menu screen over live dig site', inf.screen === 'menu', JSON.stringify(inf));
-  check('version is 0.2.0', inf.version === '0.2.0');
+  check('version is 0.3.0', inf.version === '0.3.0');
   const menuText = await page.locator('#screen-menu').innerText();
   check('menu title is THE AMBER DIG', /AMBER/.test(menuText) && /DIG/.test(menuText));
   check('no engine or version text on the menu', !/three\.js|0\.2\.0/i.test(menuText));
@@ -72,6 +72,12 @@ try {
   await page.waitForTimeout(250);
   check('locked chip names its system (no dead button)',
     /Amber inclusions/.test(await page.locator('#toast-text').innerText()));
+
+  // M3 HUD: bone/cracks readout + dawn light + music floor.
+  check('HUD bone/cracks readout present',
+    /Bone 0\/\d+ · ✕ 0\/2/.test(await page.locator('#hud-bone').innerText()));
+  check('dig starts at dawn, music at floor',
+    inf.lightFrac === 0 && inf.musicIntensity <= 0.3, JSON.stringify(inf));
 
   // Denial: re-brush a seed clue — named, free.
   const seed = LEVELS[0].seeds[0];
@@ -133,12 +139,27 @@ try {
     JSON.stringify({ turn: inf.turn, cracks: inf.cracks }));
   check('pin-click denial names the pin',
     /pin stands there/i.test(await page.locator('#toast-text').innerText()));
+  check('denial toast is showing before restart', (await info()).toastShown === true);
 
   // Restart, then full deduction playthrough at par via public hooks.
   await page.keyboard.press('r');
   await page.waitForTimeout(400);
   inf = await info();
   check('R restarts the dig', inf.turn === 0 && inf.phase === 'playing');
+  check('restart clears the stale toast (M2 cosmetic)', inf.toastShown === false);
+  // Ring lowers over an open pit (M2 cosmetic): chisel a seed-clue earth
+  // cell open, park the ring on it, compare heights.
+  const ringCheck = await page.evaluate(([x, y]) => {
+    const h = window.__amberdig;
+    const coveredY = h.info().ringY;
+    h.act('chisel', x, y);
+    return { coveredY, pitY: h.info().ringY, state: h.cellState(x, y).state };
+  }, [seed.x, seed.y]);
+  check('survey ring lowers over an opened pit',
+    ringCheck.state === 'revealed' && ringCheck.pitY < ringCheck.coveredY - 0.5,
+    JSON.stringify(ringCheck));
+  await page.keyboard.press('r');
+  await page.waitForTimeout(400);
   const { actions } = solveDig(LEVELS[0]);
   const result = await page.evaluate((acts) => {
     const h = window.__amberdig;
@@ -152,6 +173,8 @@ try {
   await page.waitForTimeout(2800);
   inf = await info();
   check('complete screen shows', inf.screen === 'complete');
+  check('music lifted and earth cleared by the win',
+    result.clearedFrac === 1 && result.musicIntensity > 0.9, JSON.stringify(result));
   check('complete rank is S',
     (await page.locator('#complete-rank').innerText()).trim() === 'S');
   check('best saved and dig 2 unlocked', inf.unlocked >= 2 &&
