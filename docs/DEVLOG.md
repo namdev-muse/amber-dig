@@ -1,5 +1,34 @@
 # The Amber Dig — devlog
 
+## v0.5.0 — M5 graphics & menu max-out (2026-12-12)
+
+The PEAK pass: the dig site, the blocks and the field journal all get
+authored forms, and the readability defects from the M4 playtest are
+fixed at the root.
+
+- **Pits read as pits.** Open earth is now deep shadowed soil with
+  rubble chunks, far darker than standing blocks — cleared, brushed
+  and covered earth are three distinct states at a glance. Standing
+  blocks carry per-cell tint variants, hairline sun cracks, pebbles
+  and slight height jitter: hand-dug earth, not a waffle iron.
+- **The survey ring cannot vanish.** A dark underlay, bright
+  tool-coloured frame and corner brackets stay readable on pale sand
+  and down in dark pits alike.
+- **A lived-in site.** Trampled work apron, spoil heaps with a stuck
+  shovel and bucket, a survey tripod, lantern stakes, half-buried
+  ribs from the last dig, foreground boulders, clustered sage scrub
+  with dry-grass spikes, and banded-strata mesas pushed back so the
+  dawn sky enters the frame (camera lowered).
+- **Menu as an open journal.** Title page left, the 12 dig sites as a
+  survey grid right — the whole spread fits a 720p desktop with no
+  scrolling (it clipped before). Bone-paper fibre grain, timber-grain
+  HUD/tray planks, wax-seal rank badges on dig cards, ammonite stamp.
+- **End screens step aside.** The complete/game-over card sits to the
+  right so the freed skeleton stays on show; the final score now
+  reconciles with the HUD ("dig work + last light").
+- Exposed bone grew a vertebra disc and bigger ribs, so the skeleton
+  reads as one creature emerging, not scattered rings.
+
 ## v0.4.0 — M4 depth systems (2026-12-12)
 
 The three `?` field-note chips wake up, layered one at a time so each
