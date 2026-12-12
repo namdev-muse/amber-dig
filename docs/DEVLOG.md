@@ -1,5 +1,30 @@
 # The Amber Dig — devlog
 
+## v0.3.0 — M3 feel & juice (2026-12-12)
+
+Every event answers in under a second, and the last light is a world
+state, not just a number.
+
+- **The sun sinks as you dig**: light, shadow direction, fog and the
+  sun disc itself redden and drop toward dusk as the turn budget
+  burns; the HUD light gauge pulses red in the last four turns with a
+  one-time "last light" warning. Losing drops the site straight into
+  dusk; winning ripples dust over the skeleton while the string flags
+  snap in the evening breeze.
+- **Music lifts as earth clears**: desert plucks densify, a harmony
+  fifth joins past half-cleared, and a low root anchors the dig —
+  progress you can hear.
+- **Feedback bundles per event**: brush answers with its clue pop,
+  cascades ripple outward block by block with rising ticks, pins pop
+  their count (`pinned 3/11`), score gains float, a crack pulses the
+  vignette red, and a refusal flashes the survey ring red, wobbles
+  the block and pops "refused" beside the named reason. The ring
+  recolours per tool and sits down in open pits instead of hovering
+  over the row behind; restart clears any stale toast and the blocks
+  rise back into place.
+- **HUD** now carries bone pinned/total and cracks beside the light
+  gauge; field notes keep the full survey card.
+
 ## v0.2.0 — M2 level craft (2026-12-12)
 
 Twelve dig sites, one real difficulty curve.
