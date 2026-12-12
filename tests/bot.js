@@ -1,4 +1,4 @@
-// The Amber Dig v0.3.0 — bot gates. The anti-slop contract:
+// The Amber Dig v0.4.0 — bot gates. The anti-slop contract:
 //   - a no-input bot fails every dig (nothing is pinned or cleared);
 //   - a random-act bot cannot flail into a win;
 //   - one-strategy bots fail everywhere: always-brush never clears
@@ -90,7 +90,31 @@ for (const level of LEVELS) {
   const pins = actions.filter((a) => a.tool === 'mark').length;
   console.log(`    D${level.id} ${level.name}: ${brushes} brush, ${chisels} chisel, ${pins} pins, ${run.turn} turns (budget ${level.budget})`);
   check(`D${level.id}: bot mixes tools (real decisions, not one input)`,
-    brushes > 0 && chisels > 0 && pins === level.fossil.length);
+    brushes > 0 && chisels > 0 && pins === level.fossil.length - level.amber.length);
+}
+
+// M4 ablation gates: ignoring a depth system fails the digs it gates.
+for (const level of LEVELS) {
+  if (level.amber.length) {
+    const blind = solveDig(level, { amber: false }).run;
+    check(`D${level.id}: amber-blind bot fails (amber never lifted)`,
+      blind.phase !== 'won', `phase=${blind.phase} turn=${blind.turn}`);
+  }
+  if (level.caveIn) {
+    const blind = solveDig(level, { strut: false }).run;
+    check(`D${level.id}: cave-in-blind bot fails (row keeps slumping)`,
+      blind.phase !== 'won', `phase=${blind.phase} turn=${blind.turn}`);
+  }
+  if (level.tools) {
+    const blind = solveDig(level, { probeAll: true }).run;
+    check(`D${level.id}: economy-blind probe-all bot fails (light/tools starve)`,
+      blind.phase !== 'won', `phase=${blind.phase} turn=${blind.turn}`);
+    const { actions } = solveDig(level);
+    const b = actions.filter((a) => a.tool === 'brush').length;
+    const c = actions.filter((a) => a.tool === 'chisel').length;
+    check(`D${level.id}: par route fits tool caps (brush ${b}/${level.tools.brush}, bits ${c}/${level.tools.chisel})`,
+      b <= level.tools.brush && c <= level.tools.chisel);
+  }
 }
 
 console.log(`bot: ${passed} passed, ${failed} failed`);

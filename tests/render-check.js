@@ -1,4 +1,4 @@
-// The Amber Dig v0.3.0 — headless render check: menu over the live
+// The Amber Dig v0.4.0 — headless render check: menu over the live
 // dig site, screens, settings toggles, a full deduction-bot
 // playthrough of dig 1 through the public hooks at par, denials,
 // keyboard play, pause/restart, crack fail + retry, deep links,
@@ -16,7 +16,7 @@ try {
   await game.goto();
   let inf = await info();
   check('menu screen over live dig site', inf.screen === 'menu', JSON.stringify(inf));
-  check('version is 0.3.0', inf.version === '0.3.0');
+  check('version is 0.3.0', inf.version === '0.4.0');
   const menuText = await page.locator('#screen-menu').innerText();
   check('menu title is THE AMBER DIG', /AMBER/.test(menuText) && /DIG/.test(menuText));
   check('no engine or version text on the menu', !/three\.js|0\.2\.0/i.test(menuText));
@@ -31,9 +31,10 @@ try {
   await page.waitForTimeout(350);
   check('how-to overlay opens', await page.locator('#screen-how.open').count() === 1);
   const howText = await page.locator('#screen-how').innerText();
-  check('how-to teaches brush/chisel/pin + win condition',
+  check('how-to teaches brush/chisel/pin + depth systems + win condition',
     /Brush/.test(howText) && /Chisel/.test(howText) && /Pin/.test(howText) &&
-    /pinning every fossil/.test(howText));
+    /Amber inclusions/.test(howText) && /Tool roll/.test(howText) &&
+    /Cave-ins/.test(howText) && /pinning every fossil/.test(howText));
   await page.click('#btn-how-back');
   await page.waitForTimeout(300);
   await page.click('#btn-settings');
@@ -217,6 +218,64 @@ try {
   check('deep link ?dig=3 starts dig 3 unlocked',
     inf.levelId === 3 && inf.screen === 'playing' && inf.unlocked === LEVELS.length);
   check('dig 3 budget/par in HUD state', inf.budget === 21 && inf.par === 18);
+
+  // M4 depth systems live on dig 12: chips, strut tool, amber lift.
+  await game.goto('?dig=12&unlock=1');
+  await page.waitForTimeout(700);
+  inf = await info();
+  check('dig 12 chips show live stocks (strokes/bits, amber, slump countdown)',
+    /Strokes 10 · Bits 50/.test(inf.chipBits) && /Amber 0\/2/.test(inf.chipAmber) &&
+    /slumps in 6/.test(inf.chipStruts), JSON.stringify(inf));
+  check('strut tool button visible on a cave-in dig', inf.strutBtnVisible === true);
+  await page.keyboard.press('4');
+  check('key 4 selects strut', (await info()).tool === 'strut');
+  const amberCell = LEVELS[11].amber[0];
+  const pinAmber = await page.evaluate(([x, y]) =>
+    window.__amberdig.act('mark', x, y), [amberCell.x, amberCell.y]);
+  check('pinning amber denied by name, free',
+    pinAmber.ok === false && /Amber will not take a pin/.test(pinAmber.reason) &&
+    pinAmber.turn === 0);
+  const lift = await page.evaluate(([x, y]) => {
+    const h = window.__amberdig;
+    h.act('brush', x, y);
+    const brushed = h.cellState(x, y);
+    const res = h.act('chisel', x, y);
+    return { brushed, res, cell: h.cellState(x, y), ...h.info() };
+  }, [amberCell.x, amberCell.y]);
+  check('brush then chisel lifts amber clean, stocks spend',
+    lift.brushed.state === 'brushed' && lift.cell.state === 'extracted' &&
+    lift.amberLifted === 1 && lift.cracks === 0 &&
+    lift.brushesLeft === 9 && lift.chiselsLeft === 49, JSON.stringify(lift));
+  const strutted = await page.evaluate(() => {
+    const h = window.__amberdig;
+    const res = h.act('strut', 0, 6);
+    return { ok: res.ok, ...h.info() };
+  });
+  check('strut shores the row, chip flips to shored',
+    strutted.ok && strutted.strutted === true && /shored/.test(strutted.chipStruts),
+    JSON.stringify(strutted));
+
+  // M4 cave-in: unstrutted row slumps and refills an open pit (dig 6).
+  await game.goto('?dig=6&unlock=1');
+  await page.waitForTimeout(700);
+  const slump = await page.evaluate(() => {
+    const h = window.__amberdig;
+    h.act('chisel', 0, 4); // open pit in the threatened row
+    const opened = h.cellState(0, 4).state;
+    // Burn turns brushing covered earth until the turn-9 slump.
+    outer: for (let y = 0; y < 7; y++) for (let x = 0; x < 9; x++) {
+      if (h.info().turn >= 9) break outer;
+      if (h.cellState(x, y).state === 'covered' && !h.cellState(x, y).amber) {
+        h.act('brush', x, y);
+      }
+    }
+    return { opened, after: h.cellState(0, 4).state, ...h.info() };
+  });
+  check('cave-in slump refills the open pit in the row',
+    slump.opened === 'revealed' && slump.after === 'covered' && slump.turn === 9,
+    JSON.stringify(slump));
+  check('slump toast names the cave-in',
+    /row slumps/i.test(await page.locator('#toast-text').innerText()));
 
   check('zero console/page errors', game.errors.length === 0, game.errors.join(' | '));
 } finally {

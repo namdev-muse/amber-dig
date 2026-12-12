@@ -1,4 +1,4 @@
-// The Amber Dig v0.3.0 — smoke tests for the pure sim (physics.js).
+// The Amber Dig v0.4.0 — smoke tests for the pure sim (physics.js).
 // Run: node tests/smoke.js
 import {
   VERSION, TOOLS, MAX_CRACKS, LEVELS, levelById, createRun, startRun,
@@ -13,7 +13,7 @@ function check(name, cond, extra) {
 }
 
 console.log('smoke: The Amber Dig ' + VERSION);
-check('version is 0.3.0', VERSION === '0.3.0', VERSION);
+check('version is 0.3.0', VERSION === '0.4.0', VERSION);
 check('12 digs defined (M2)', LEVELS.length === 12);
 check('tools are brush/chisel/mark/strut', TOOLS.join(',') === 'brush,chisel,mark,strut');
 check('two cracks ruin the dig', MAX_CRACKS === 2);
@@ -30,8 +30,17 @@ for (const level of LEVELS) {
     `budget=${level.budget} par=${level.par}`);
   check(`D${level.id}: seeds are earth, not fossil`,
     level.seeds.every((s) => !level.fossil.some((f) => f.x === s.x && f.y === s.y)));
-  check(`D${level.id}: depth systems locked at M1 (tools/amber/cave-in off)`,
-    level.tools === null && level.amber.length === 0 && level.caveIn === null);
+  // M4 layering: D1-3 teach the core; amber from D4, tool caps from
+  // D5, cave-in from D6; all three combined on the late digs.
+  check(`D${level.id}: depth systems layered (amber D4+, caps D5+, cave D6+)`,
+    (level.id < 4 ? level.amber.length === 0 : level.amber.length >= 1) &&
+    (level.id === 5 || level.id >= 7 ? !!level.tools : level.tools === null) &&
+    ([6, 8, 9, 10, 11, 12].includes(level.id) ? !!level.caveIn && level.struts === 1
+      : level.caveIn === null));
+  check(`D${level.id}: amber cells are fossil cells`,
+    level.amber.every((a) => level.fossil.some((f) => f.x === a.x && f.y === a.y)));
+  check(`D${level.id}: tool caps cover the par route with slack`,
+    !level.tools || (level.tools.brush >= 7 && level.tools.brush < level.w * level.h && level.tools.chisel > 0));
   const run = startRun(level.id);
   check(`D${level.id}: starting state is NOT won (no-input loses)`, run.phase === 'playing');
   check(`D${level.id}: seeds pre-brushed with clues`,
@@ -50,12 +59,13 @@ for (const level of LEVELS) {
     `phase=${replay.phase} turn=${replay.turn}`);
   check(`D${level.id}: par clear uncracked ranks S`, rankFor(level, replay.turn, 0) === 'S');
   check(`D${level.id}: score positive with clear bonus`, replay.score > 500, replay.score);
-  check(`D${level.id}: win state = all fossil pinned, all earth revealed`,
-    markedCount(replay) === replay.fossilTotal &&
+  check(`D${level.id}: win state = bone pinned/amber lifted, earth revealed`,
+    markedCount(replay) + replay.grid.filter((c) => c.state === 'extracted').length
+      === replay.fossilTotal &&
     revealedCount(replay) === earthTotal(replay));
 }
-check('pars strictly increase from D3 on (18,19,23,28,33,35,39,43,45,46)',
-  LEVELS.map((l) => l.par).join(',') === '12,18,18,19,23,28,33,35,39,43,45,46' &&
+check('pars strictly increase from D3 on (M4 systems in par)',
+  LEVELS.map((l) => l.par).join(',') === '12,18,18,21,25,30,37,40,42,48,50,51' &&
   LEVELS.slice(2).every((l, i, a) => i === 0 || l.par > a[i - 1].par),
   LEVELS.map((l) => l.par).join(','));
 check('every dig has a distinct name + creature',
@@ -153,8 +163,12 @@ check('every dig has a distinct name + creature',
   // Public view hides the buried layout (no oracle / no bot peeking).
   const run = startRun(2);
   const view = publicView(run);
-  check('public view exposes no fossil flags',
-    view.cells.every((c) => !('fossil' in c) && !('amber' in c)));
+  check('public view exposes no buried fossil flags (amber flecks are surface)',
+    view.cells.every((c) => !('fossil' in c)));
+  const amberView = publicView(startRun(4));
+  check('public view shows amber flecks + tool/strut stocks (M4)',
+    amberView.cells.filter((c) => c.amber).length === 1 &&
+    'brushesLeft' in amberView && 'strutsLeft' in amberView);
   check('public view clue only where brushed/revealed',
     view.cells.every((c) => (c.state === 'brushed' || c.state === 'revealed') === (c.clue !== null)));
   check('fossil total is public (survey knows the size)',
@@ -181,7 +195,7 @@ check('rank A within par+2, B beyond',
   check('mulberry32 seeded rng is stable', r1() === r2() && r1() === r2());
 }
 
-// --- depth systems: defined + unit-tested, locked in UI until M4 ---------
+// --- depth systems (M4 live): unit rules -------------------------------
 function customLevel(over) {
   return Object.assign({
     id: 99, name: 'Test Pit', creature: 'a test beast', w: 4, h: 3,
@@ -213,6 +227,10 @@ function customLevel(over) {
     re.ok && run.cracks === 0 && cellAt(run, 1, 1).state === 'extracted' &&
     re.events.some((e) => e.type === 'extract'));
   check('extracted amber refuses pins by name', !act(run, 'mark', 1, 1).ok);
+  const runP = createRun(lvl);
+  const rp = act(runP, 'mark', 1, 1);
+  check('amber refuses pins by name (must be lifted, not pinned)',
+    !rp.ok && /Amber will not take a pin/.test(rp.reason) && runP.turn === 0);
   const run2 = createRun(lvl);
   const rc = act(run2, 'chisel', 1, 1);
   check('amber chiselled unbrushed cracks',
@@ -230,6 +248,12 @@ function customLevel(over) {
     r3.events.some((e) => e.type === 'cavein'));
   check('cave-in re-covers brushed clues and shakes pins loose',
     cellAt(run, 0, 1).state === 'covered' && !cellAt(run, 2, 1).marked);
+  const runPit = createRun(lvl);
+  act(runPit, 'chisel', 0, 1); // open pit in the threatened row
+  act(runPit, 'brush', 0, 0);
+  act(runPit, 'brush', 3, 0); // turn 3: slump refills the pit
+  check('cave-in refills open pits in the row (earth slides back)',
+    cellAt(runPit, 0, 1).state === 'covered');
   const run2 = createRun(lvl);
   check('strut shores the threatened row', act(run2, 'strut', 0, 1).ok && run2.strutsLeft === 0);
   check('second strut on a shored row denied by name', !act(run2, 'strut', 1, 1).ok);
