@@ -1,4 +1,4 @@
-/* The Amber Dig v0.1.0 — field-journal UI kit, custom-authored:
+/* The Amber Dig v0.3.0 — field-journal UI kit, custom-authored:
    bone-paper survey cards with double rules, a timber tool tray,
    terracotta pins, amber wax-seal rank. Palette: sandstone, amber,
    sage, bone, terracotta, ink. Desktop-first; portrait must fit. */
@@ -240,3 +240,25 @@ body.contrast .hint, body.contrast .menu-foot { opacity: 1; }
   .panel { padding: 16px 24px 12px; }
   h1 { font-size: 2.2rem; }
 }
+
+/* ---------- M3 feel & juice ---------- */
+#hud-bone { white-space: nowrap; font-variant-numeric: tabular-nums; opacity: 0.95; }
+#hud-bone.cracked { color: #ff9d6b; font-weight: 800; }
+#hud-light.low { animation: light-pulse 0.9s ease-in-out infinite; }
+@keyframes light-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+#hud-light-bar.low { background: linear-gradient(90deg, #8e3a22, var(--terracotta)); }
+body.dusk .vignette {
+  background: radial-gradient(ellipse at 50% 42%, transparent 42%, rgba(52, 30, 34, 0.55) 100%);
+}
+body.crack-pulse .vignette { animation: crack-vignette 0.7s ease-out; }
+@keyframes crack-vignette {
+  0% { background: radial-gradient(ellipse at 50% 45%, transparent 30%, rgba(160, 44, 24, 0.65) 100%); }
+  100% { background: radial-gradient(ellipse at 50% 42%, transparent 55%, rgba(74, 44, 18, 0.38) 100%); }
+}
+.pop-clue { font-size: 1.7rem; color: var(--terracotta); }
+.pop-score { font-size: 1rem; color: var(--sage); }
+.pop-pin { font-size: 1rem; color: var(--terracotta); font-variant: small-caps; letter-spacing: 0.05em; }
+.pop-denied { font-size: 1rem; color: #a0341f; font-style: italic; }
+.tool-btn.tool-pulse { animation: tool-pulse 0.32s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes tool-pulse { 0% { transform: translateY(-4px) scale(1); } 40% { transform: translateY(-9px) scale(1.09); } 100% { transform: translateY(-4px) scale(1); } }
+@media (max-width: 760px) { #hud-bone { display: none; } }

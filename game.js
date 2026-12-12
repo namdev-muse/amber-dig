@@ -1,4 +1,4 @@
-// The Amber Dig v0.2.0 — 3D fossil-excavation deduction puzzle.
+// The Amber Dig v0.3.0 — 3D fossil-excavation deduction puzzle.
 // Three.js 0.160.0 pinned import map, no build step. Pure sim in
 // physics.js; this file is presentation, input and juice only.
 // Discrete taps only: click a block / tap a tool / key taps.
@@ -25,7 +25,8 @@ const state = {
   settings: Object.assign(
     { shake: true, flash: true, music: true, text: false, contrast: false },
     store.get('settings', {})),
-  trauma: 0, animating: false,
+  trauma: 0, animating: false, flagEnergy: 0, lowLightWarned: false,
+  clearedFrac: 0, ringFlash: 0,
 };
 
 // ---------- audio: all synthesized, no assets ----------
@@ -74,20 +75,37 @@ const sfx = {
   extract() { tone(990, 0.2, 'sine', 0.16); tone(1480, 0.3, 'sine', 0.14, null, 0.1); },
   win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.5, 'triangle', 0.16, null, i * 0.13)); },
   lose() { [392, 330, 262].forEach((f, i) => tone(f, 0.55, 'triangle', 0.14, null, i * 0.18)); },
+  restart() { noiseBurst(0.35, 0.12, 1800); tone(392, 0.25, 'triangle', 0.1, 587); },
+  cascade(i) { tone(660 + Math.min(i, 12) * 55, 0.12, 'triangle', 0.07); },
+  lowLight() { tone(587, 0.3, 'triangle', 0.1); tone(440, 0.45, 'triangle', 0.1, null, 0.22); },
 };
-// Sparse desert plucks over a soft wind bed.
+// Sparse desert plucks over a soft wind bed. The music LIFTS as the
+// earth clears (M3): plucks densify, a harmony fifth joins, and a low
+// root anchors the dig once half the earth is open — progress you hear.
+function musicIntensity() {
+  if (!state.run || state.screen === 'menu') return 0.25;
+  return Math.min(1, 0.25 + state.clearedFrac * 0.75);
+}
 function startMusic() {
   if (musicTimer || !audioCtx) return;
-  const scale = [220, 262, 294, 330, 392, 440, 523];
+  const roots = [220, 196, 175, 196]; // A G F G, one bar each
+  const scale = [1, 1.189, 1.335, 1.5, 1.782, 2, 2.378];
   let step = 0;
   musicTimer = setInterval(() => {
     if (state.muted || !state.settings.music || !audioCtx) return;
-    if (step % 4 === 0) noiseBurst(1.6, 0.015, 420);
-    if (Math.random() < 0.55) {
-      tone(scale[Math.floor(Math.random() * scale.length)], 0.9, 'triangle', 0.045);
+    const lift = musicIntensity();
+    const root = roots[Math.floor(step / 8) % roots.length];
+    if (step % 8 === 0) {
+      noiseBurst(1.6, 0.015, 420);
+      if (lift > 0.55) tone(root / 2, 1.8, 'sine', 0.07);
+    }
+    if (Math.random() < 0.3 + lift * 0.55) {
+      const f = root * scale[Math.floor(Math.random() * scale.length)];
+      tone(f, 0.9, 'triangle', 0.035 + lift * 0.03);
+      if (lift > 0.45 && Math.random() < lift - 0.3) tone(f * 1.5, 0.7, 'sine', 0.025, null, 0.12);
     }
     step++;
-  }, 1400);
+  }, 700);
 }
 
 // ---------- three setup ----------
@@ -119,6 +137,7 @@ const fill = new THREE.DirectionalLight(0xbcc8a8, 0.35);
 fill.position.set(12, 8, -10);
 scene.add(fill);
 
+let sunDiscMesh = null; let sunHaloMesh = null;
 // Sky dome: dawn gradient, peach horizon to dusty blue-cream zenith.
 {
   const skyMat = new THREE.ShaderMaterial({
@@ -141,11 +160,13 @@ scene.add(fill);
     new THREE.CircleGeometry(5.5, 32),
     new THREE.MeshBasicMaterial({ color: 0xffe9bb, fog: false }));
   sunDisc.position.set(-70, 26, -95); sunDisc.lookAt(0, 4, 0);
+  sunDiscMesh = sunDisc;
   scene.add(sunDisc);
   const halo = new THREE.Mesh(
     new THREE.CircleGeometry(13, 32),
     new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.28, fog: false }));
   halo.position.copy(sunDisc.position).multiplyScalar(0.99); halo.lookAt(0, 4, 0);
+  sunHaloMesh = halo;
   scene.add(halo);
 }
 
@@ -465,11 +486,12 @@ const digGroup = new THREE.Group();
 scene.add(digGroup);
 let cellViews = new Map(); // "x,y" -> {group, block, plate, pit, bone, pin, state, marked}
 const tweens = [];
-function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
+function tween(dur, fn, done, delay = 0) { tweens.push({ t: -delay, dur, fn, done }); }
 function updateTweens(dt) {
   for (let i = tweens.length - 1; i >= 0; i--) {
     const tw = tweens[i];
     tw.t += dt;
+    if (tw.t < 0) continue;
     const k = Math.min(1, tw.t / tw.dur);
     tw.fn(k);
     if (k >= 1) { tweens.splice(i, 1); if (tw.done) tw.done(); }
@@ -600,7 +622,7 @@ function buildDig(level) {
 }
 
 // Reflect sim state into meshes, with pop/rise animation on change.
-function syncDig(instant = false) {
+function syncDig(instant = false, origin = null) {
   if (!state.run) return;
   for (const cell of state.run.grid) {
     const v = cellViews.get(cell.x + ',' + cell.y);
@@ -617,6 +639,8 @@ function syncDig(instant = false) {
         v.block.material = [MAT.earthSide, MAT.earthSide, MAT.brushedTop, MAT.pit, MAT.earthSide, MAT.earthSide];
       }
       const targetY = isPit || isBone ? -0.95 : -0.05;
+      const stagger = origin && !instant
+        ? Math.min(0.45, Math.hypot(cell.x - origin.x, cell.y - origin.y) * 0.055) : 0;
       if (instant || prev === null) {
         v.block.position.y = targetY;
         v.block.visible = !(isPit || isBone);
@@ -627,16 +651,16 @@ function syncDig(instant = false) {
           v.block.position.y = fromY + (targetY - fromY) * easeOut(k);
           const s = 1 - 0.25 * k;
           v.block.scale.set(s, 1, s);
-        }, () => { v.block.visible = false; v.block.scale.set(1, 1, 1); });
+        }, () => { v.block.visible = false; v.block.scale.set(1, 1, 1); }, stagger);
         v.bone.scale.setScalar(0.4);
-        tween(0.5, (k) => v.bone.scale.setScalar(0.4 + 0.6 * easeBack(k)));
+        tween(0.5, (k) => v.bone.scale.setScalar(0.4 + 0.6 * easeBack(k)), null, stagger);
       } else {
         // Brush: block settles with a small squash, plate pops in.
         v.block.position.y = targetY;
         v.plate.scale.setScalar(0.3);
-        tween(0.32, (k) => v.plate.scale.setScalar(0.3 + 0.7 * easeBack(k)));
+        tween(0.32, (k) => v.plate.scale.setScalar(0.3 + 0.7 * easeBack(k)), null, stagger);
         tween(0.22, (k) => { v.block.scale.y = 1 - 0.12 * Math.sin(k * Math.PI); },
-          () => { v.block.scale.y = 1; });
+          () => { v.block.scale.y = 1; }, stagger);
       }
     }
     if (v.shownMarked !== cell.marked) {
@@ -647,6 +671,8 @@ function syncDig(instant = false) {
         tween(0.34, (k) => { v.pin.position.y = 1.5 - 1.14 * easeOut(k); });
         v.pin.scale.setScalar(0.6);
         tween(0.34, (k) => v.pin.scale.setScalar(0.6 + 0.4 * easeBack(k)));
+        tween(0.6, (k) => { v.pin.rotation.y = Math.sin(k * Math.PI * 3) * 0.35 * (1 - k); },
+          () => { v.pin.rotation.y = 0; });
       } else {
         v.pin.position.y = 0.36;
       }
@@ -663,9 +689,18 @@ ring.rotation.z = Math.PI / 4;
 ring.position.y = 0.44;
 ring.visible = false;
 scene.add(ring);
+const RING_COLORS = { brush: 0xe09a2b, chisel: 0xb4552d, mark: 0x7d8c5c };
 function placeRing(x, y) {
   const { wx, wz } = cellWorld(state.level, x, y);
   ring.position.x = wx; ring.position.z = wz;
+  // Sit ON the surface being read: covered earth high, brushed a touch
+  // lower, open pit / exposed bone down in the hole (M2 cosmetic fix —
+  // a high ring over a pit projects onto the row behind it).
+  const cell = state.run ? cellAt(state.run, x, y) : null;
+  ring.position.y = !cell ? 0.44
+    : (cell.state === 'revealed' || cell.state === 'exposed' || cell.state === 'extracted') ? -0.44
+    : cell.state === 'brushed' ? 0.42 : 0.44;
+  ring.material.color.setHex(state.ringFlash > 0 ? 0xc23b22 : RING_COLORS[state.tool]);
   ring.visible = state.screen === 'playing';
 }
 
@@ -678,6 +713,10 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2600);
 }
+function clearToast() {
+  clearTimeout(toastTimer);
+  $('toast').classList.remove('show');
+}
 let introTimer = null;
 function intro(msg) {
   $('intro-text').textContent = msg;
@@ -685,9 +724,9 @@ function intro(msg) {
   clearTimeout(introTimer);
   introTimer = setTimeout(() => $('intro').classList.remove('show'), 2100);
 }
-function pop(x, y, text) {
+function pop(x, y, text, cls = '') {
   const el = document.createElement('span');
-  el.className = 'pop';
+  el.className = 'pop' + (cls ? ' ' + cls : '');
   el.textContent = text;
   el.style.left = x + 'px'; el.style.top = y + 'px';
   $('pops').appendChild(el);
@@ -710,6 +749,37 @@ function projectToScreen(wx, wy, wz) {
     x: (v.x * 0.5 + 0.5) * window.innerWidth,
     y: (-v.y * 0.5 + 0.5) * window.innerHeight,
   };
+}
+
+// The last light is a world state, not just a number (M3): the sun
+// sinks and reddens, shadows lengthen and the site cools toward dusk
+// as the turn budget burns. Menu = fresh dawn.
+const DAY = {
+  sunPos: new THREE.Vector3(-14, 20, 8), sunCol: new THREE.Color(0xffd9a3),
+  sunI: 2.1, hemiI: 0.85, fog: new THREE.Color(0xecc9a2), expo: 1.12,
+  discY: 26, discCol: new THREE.Color(0xffe9bb),
+};
+const DUSK = {
+  sunPos: new THREE.Vector3(-22, 5.5, 4), sunCol: new THREE.Color(0xff9a5c),
+  sunI: 1.35, hemiI: 0.55, fog: new THREE.Color(0xd9a37e), expo: 1.02,
+  discY: 7, discCol: new THREE.Color(0xffb877),
+};
+let lightFrac = 0; // 0 dawn -> 1 last light
+function applyLight(frac) {
+  lightFrac = Math.max(0, Math.min(1, frac));
+  const k = lightFrac;
+  sun.position.lerpVectors(DAY.sunPos, DUSK.sunPos, k);
+  sun.color.lerpColors(DAY.sunCol, DUSK.sunCol, k);
+  sun.intensity = DAY.sunI + (DUSK.sunI - DAY.sunI) * k;
+  hemi.intensity = DAY.hemiI + (DUSK.hemiI - DAY.hemiI) * k;
+  scene.fog.color.lerpColors(DAY.fog, DUSK.fog, k);
+  renderer.toneMappingExposure = DAY.expo + (DUSK.expo - DAY.expo) * k;
+  if (sunDiscMesh) {
+    sunDiscMesh.position.y = DAY.discY + (DUSK.discY - DAY.discY) * k;
+    sunDiscMesh.material.color.lerpColors(DAY.discCol, DUSK.discCol, k);
+    if (sunHaloMesh) sunHaloMesh.position.y = sunDiscMesh.position.y * 0.99;
+  }
+  document.body.classList.toggle('dusk', k > 0.78);
 }
 
 // ---------- screens (stack) ----------
@@ -769,6 +839,18 @@ function refreshHud() {
   $('hud-turns').textContent = `Turn ${run.turn} / ${level.budget} · par ${level.par}`;
   $('hud-score').textContent = (run.phase === 'won' ? run.score : liveScore()) + ' pts';
   $('hud-light-bar').style.width = (100 * left / level.budget) + '%';
+  $('hud-light-bar').classList.toggle('low', left <= 4);
+  const boneEl = $('hud-bone');
+  boneEl.textContent = `Bone ${pinsPlaced(run)}/${run.fossilTotal} · ✕ ${run.cracks}/2`;
+  boneEl.classList.toggle('cracked', run.cracks > 0);
+  state.clearedFrac = earthTotal(run) ? revealedCount(run) / earthTotal(run) : 0;
+  applyLight(state.screen === 'playing' || state.screen === 'pause'
+    ? run.turn / level.budget : 0);
+  if (left <= 4 && left > 0 && run.phase === 'playing' && !state.lowLightWarned) {
+    state.lowLightWarned = true;
+    toast(`Last light — ${left} turn${left > 1 ? 's' : ''} of sun left.`);
+    sfx.lowLight();
+  }
   $('notes-creature').textContent = 'Below: ' + level.creature + '.';
   const cracks = '✕'.repeat(run.cracks) + '·'.repeat(2 - run.cracks);
   $('notes-rows').innerHTML =
@@ -785,12 +867,30 @@ function liveScore() {
 
 // ---------- game flow ----------
 function startDig(id) {
+  const restarting = state.screen === 'playing' || state.screen === 'pause' ||
+    state.screen === 'complete' || state.screen === 'gameover';
   state.level = levelById(id);
   state.run = startRun(id);
   state.tool = 'brush';
   state.cursor = { x: 0, y: 0 };
   state.stack = ['playing'];
+  state.lowLightWarned = false;
+  state.clearedFrac = 0;
+  state.flagEnergy = 0;
+  clearToast(); // no stale denial hanging over a fresh dig (M2 cosmetic)
   buildDig(state.level);
+  // Blocks rise into place, staggered from the near corner — restart
+  // reads as a fresh site being laid out, never a hard cut.
+  for (const cell of state.run.grid) {
+    const v = cellViews.get(cell.x + ',' + cell.y);
+    if (!v || !v.block.visible) continue;
+    const restY = v.block.position.y;
+    v.block.position.y = restY - 0.85;
+    tween(0.45, (k) => { v.block.position.y = restY - 0.85 * (1 - easeBack(k)); },
+      () => { v.block.position.y = restY; },
+      Math.min(0.4, (cell.x + cell.y) * 0.03));
+  }
+  if (restarting) sfx.restart();
   selectTool('brush');
   showScreen('playing');
   refreshHud();
@@ -798,12 +898,22 @@ function startDig(id) {
   intro(`Dig ${state.level.id} — ${state.level.name}`);
 }
 function selectTool(tool) {
+  const changed = state.tool !== tool;
   state.tool = tool;
-  document.querySelectorAll('.tool-btn').forEach((b) =>
-    b.classList.toggle('selected', b.dataset.tool === tool));
+  document.querySelectorAll('.tool-btn').forEach((b) => {
+    const sel = b.dataset.tool === tool;
+    b.classList.toggle('selected', sel);
+    if (sel && changed) {
+      b.classList.remove('tool-pulse');
+      void b.offsetWidth; // restart the pulse animation
+      b.classList.add('tool-pulse');
+    }
+  });
+  placeRing(state.cursor.x, state.cursor.y);
 }
 
 function finishDig() {
+  clearToast(); // no mid-dig warning hanging over the end screen
   const run = state.run; const level = state.level;
   if (run.phase === 'won') {
     const rank = rankFor(level, run.turn, run.cracks);
@@ -826,11 +936,19 @@ function finishDig() {
     $('complete-score').textContent = run.score + ' pts';
     $('btn-next').textContent = level.id < LEVELS.length ? 'Next dig site' : 'Back to camp';
     sfx.win(); flashScreen();
-    // Celebration: dust + amber sparkles over the skeleton.
+    state.flagEnergy = 1; // string flags snap in the evening breeze
+    // Celebration: dust + amber sparkles ripple over the skeleton.
+    let ripple = 0;
     for (const cell of run.grid) {
       if (!cell.fossil) continue;
       const { wx, wz } = cellWorld(level, cell.x, cell.y);
-      spawnBurst(wx, 0.5, wz, 16, 1.1, 2.6);
+      const d = ripple++ * 70;
+      setTimeout(() => spawnBurst(wx, 0.5, wz, 16, 1.1, 2.6), d);
+      const v = cellViews.get(cell.x + ',' + cell.y);
+      if (v && v.bone.visible) {
+        tween(0.7, (k) => v.bone.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.22),
+          () => v.bone.scale.setScalar(1), d / 1000);
+      }
     }
     addTrauma(0.18);
     setTimeout(() => { state.stack = ['complete']; showScreen('complete'); buildDigCards(); }, 950);
@@ -842,6 +960,7 @@ function finishDig() {
       : 'Dusk closes over the quarry with earth still standing. Dig it fresh — brush less, deduce more.';
     $('gameover-score').textContent = liveScore() + ' pts';
     sfx.lose(); addTrauma(0.45);
+    applyLight(1); // dusk takes the site, whatever the clock said
     setTimeout(() => { state.stack = ['gameover']; showScreen('gameover'); }, 950);
   }
 }
@@ -850,11 +969,24 @@ function finishDig() {
 function doAct(tool, x, y) {
   if (state.screen !== 'playing' || !state.run) return { ok: false, reason: 'not playing' };
   ensureAudio();
+  const scoreBefore = liveScore();
   const res = simAct(state.run, tool, x, y);
   if (!res.ok) {
+    // Denied bundle (M3): named reason + red ring flash + block wobble
+    // + dull thunk — a refusal you can see, never silence (Tide lesson).
     toast(res.reason);
     sfx.denied();
     addTrauma(0.08);
+    state.ringFlash = 0.45;
+    placeRing(x, y); // flash at the refused cell; cursor stays put
+    const v = cellViews.get(x + ',' + y);
+    if (v && v.block.visible) {
+      tween(0.3, (k) => { v.block.rotation.z = Math.sin(k * Math.PI * 4) * 0.045 * (1 - k); },
+        () => { v.block.rotation.z = 0; });
+    }
+    const { wx, wz } = cellWorld(state.level, x, y);
+    const pt = projectToScreen(wx, 1.0, wz);
+    pop(pt.x, pt.y, 'refused', 'pop-denied');
     return res;
   }
   const level = state.level;
@@ -868,6 +1000,9 @@ function doAct(tool, x, y) {
       spawnBurst(wx, 0.4, wz, 30, 1.9, 2.6);
       const p = projectToScreen(wx, 1.1, wz);
       pop(p.x, p.y, 'CRACK!');
+      document.body.classList.remove('crack-pulse');
+      void document.body.offsetWidth;
+      document.body.classList.add('crack-pulse');
       toast(ev.amber
         ? 'Amber, unbrushed — it cracks! Brush amber first, then chisel.'
         : `Bone! That chisel cracked the skeleton (${ev.cracks} of 2). Pin it and move on.`);
@@ -877,7 +1012,13 @@ function doAct(tool, x, y) {
       const p = projectToScreen(wx, 1.1, wz);
       pop(p.x, p.y, 'AMBER!');
     }
-    if (ev.type === 'mark') spawnBurst(wx, 0.7, wz, 4, 0.5, 1.0);
+    if (ev.type === 'mark' || ev.type === 'unmark') {
+      spawnBurst(wx, 0.7, wz, 4, 0.5, 1.0);
+      const pt = projectToScreen(wx, 1.35, wz);
+      pop(pt.x, pt.y, ev.type === 'mark'
+        ? `pinned ${pinsPlaced(state.run)}/${state.run.fossilTotal}` : 'pin lifted',
+        'pop-pin');
+    }
     if (ev.type === 'cavein') toast('The row slumps! Brushed clues buried, pins shaken loose.');
   }
   if (tool === 'brush') sfx.brush();
@@ -888,19 +1029,27 @@ function doAct(tool, x, y) {
   } else if (tool === 'mark') {
     if (res.events.some((e) => e.type === 'mark')) sfx.pin(); else sfx.unpin();
   }
-  if (brushed > 1) {
-    const { wx, wz } = cellWorld(level, x, y);
-    const p = projectToScreen(wx, 1.0, wz);
-    pop(p.x, p.y, 'barren!');
+  // Cascade ticks rise with the ripple; the worked block answers with
+  // its own clue / score pop so every tap reads in under a second.
+  const cascadeN = Math.max(brushed, opened);
+  for (let i = 1; i < Math.min(cascadeN, 9); i++) {
+    setTimeout(() => sfx.cascade(i), i * 55);
   }
-  if (opened > 1) {
+  {
     const { wx, wz } = cellWorld(level, x, y);
-    const p = projectToScreen(wx, 1.0, wz);
-    pop(p.x, p.y, `+${opened} opened`);
+    const pt = projectToScreen(wx, 1.05, wz);
+    if (brushed > 1) pop(pt.x, pt.y, 'barren!');
+    else if (opened > 1) pop(pt.x, pt.y, `+${opened} opened`);
+    else if (tool === 'brush') {
+      const c = cellAt(state.run, x, y);
+      if (c && c.state === 'brushed') pop(pt.x, pt.y, String(c.clue), 'pop-clue');
+    }
+    const gained = liveScore() - scoreBefore;
+    if (gained > 0 && tool !== 'mark') pop(pt.x, pt.y + 30, `+${gained}`, 'pop-score');
   }
   state.cursor = { x, y };
   placeRing(x, y);
-  syncDig();
+  syncDig(false, { x, y });
   refreshHud();
   if (state.run.phase !== 'playing') finishDig();
   return res;
@@ -999,6 +1148,9 @@ $('btn-retry').addEventListener('click', () => { sfx.press(); startDig(state.lev
 $('btn-menu-gameover').addEventListener('click', () => { sfx.press(); toMenu(); });
 function toMenu() {
   state.stack = ['menu'];
+  state.clearedFrac = 0;
+  clearToast();
+  applyLight(0);
   // Menu backdrop: a fresh dig 1 under the panels, slowly orbiting.
   state.level = LEVELS[0];
   state.run = startRun(1);
@@ -1096,17 +1248,26 @@ function loop(now) {
   updateTweens(dt);
   updateBursts(dt);
   // Ambient life: flags flutter, scrub sways, dust drifts, ring pulses.
-  for (const f of flagMeshes) f.rotation.x = Math.sin(elapsed * 2.4 + f.userData.phase) * 0.28;
+  state.flagEnergy = Math.max(0, state.flagEnergy - dt * 0.25);
+  const flagAmp = 0.2 + state.clearedFrac * 0.22 + state.flagEnergy * 0.55;
+  for (const f of flagMeshes) {
+    f.rotation.x = Math.sin(elapsed * (2.4 + state.flagEnergy * 3) + f.userData.phase) * flagAmp;
+  }
+  if (state.ringFlash > 0) {
+    state.ringFlash -= dt;
+    if (state.ringFlash <= 0) placeRing(state.cursor.x, state.cursor.y);
+  }
   for (let i = 0; i < scrubMeshes.length; i += 3) {
     scrubMeshes[i].rotation.z = Math.sin(elapsed * 1.3 + i) * 0.045;
   }
   const dp = dustGeo.attributes.position.array;
   for (let i = 0; i < DUST_N; i++) {
-    dp[i * 3] += dt * 0.55;
+    dp[i * 3] += dt * (0.4 + state.clearedFrac * 0.5);
     dp[i * 3 + 1] += Math.sin(elapsed + i) * dt * 0.08;
     if (dp[i * 3] > 18) dp[i * 3] = -18;
   }
   dustGeo.attributes.position.needsUpdate = true;
+  dust.material.opacity = 0.4 + state.clearedFrac * 0.35;
   if (ring.visible) {
     const s = 1 + Math.sin(elapsed * 5) * 0.045;
     ring.scale.set(s, s, 1);
@@ -1146,6 +1307,10 @@ window.__amberdig = {
       revealed: run ? revealedCount(run) : 0,
       budget: state.level.budget, par: state.level.par,
       cursor: { ...state.cursor },
+      lightLeft: Math.max(0, state.level.budget - (run ? run.turn : 0)),
+      clearedFrac: state.clearedFrac, lightFrac,
+      musicIntensity: musicIntensity(), ringY: ring.position.y,
+      toastShown: $('toast').classList.contains('show'),
     };
   },
   start(id) { startDig(id); return this.info(); },

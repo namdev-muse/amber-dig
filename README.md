@@ -31,7 +31,7 @@ or `B`/`C`/`F` select brush/chisel/pin · arrow keys / WASD move the
 survey ring · `Enter`/`Space` works the ringed block · `R` restarts ·
 `Esc` pauses. Every input is a discrete tap.
 
-## The digs (v0.2.0)
+## The digs (v0.3.0)
 
 | Dig | Site | Below | Par | Light |
 |-----|------|-------|-----|-------|
@@ -69,7 +69,10 @@ in the field notes are their locked slots.
   `Math.random`); `game.js` is presentation, input and juice.
 - All art is procedural: canvas textures (sandstone strata, brush
   strokes, timber, cloth), authored bone/pin/tent/mesa geometry,
-  synthesized WebAudio (brush, chisel, crack, pin, desert plucks).
+  synthesized WebAudio (brush, chisel, crack, pin, desert plucks that
+  lift as the earth clears). The sun sinks toward dusk as the turn
+  budget burns — the last light is visible in the world, not only in
+  the HUD.
 - Accessibility: screen-shake and flash toggles, large text, high
   contrast panels, keyboard play, aria-live status announcements.
 

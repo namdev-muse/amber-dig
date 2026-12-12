@@ -1,4 +1,4 @@
-// The Amber Dig v0.2.0 — pure deterministic sim (no DOM, no Three.js,
+// The Amber Dig v0.3.0 — pure deterministic sim (no DOM, no Three.js,
 // no Math.random). One readable verb: work a covered earth block with
 // the selected tool. A brushed block shows a number clue: how many of
 // its 8 neighbouring cells hold fossil bone. The fossil is an authored
@@ -44,7 +44,7 @@
 // solving over the public clue state only — it never peeks at the
 // buried layout), never by formula.
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 export const TOOLS = ['brush', 'chisel', 'mark', 'strut'];
 export const MAX_CRACKS = 2;
