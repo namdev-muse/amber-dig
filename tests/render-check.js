@@ -1,4 +1,4 @@
-// The Amber Dig v0.4.0 — headless render check: menu over the live
+// The Amber Dig v0.5.0 — headless render check: menu over the live
 // dig site, screens, settings toggles, a full deduction-bot
 // playthrough of dig 1 through the public hooks at par, denials,
 // keyboard play, pause/restart, crack fail + retry, deep links,
@@ -16,13 +16,19 @@ try {
   await game.goto();
   let inf = await info();
   check('menu screen over live dig site', inf.screen === 'menu', JSON.stringify(inf));
-  check('version is 0.3.0', inf.version === '0.4.0');
+  check('version is 0.3.0', inf.version === '0.5.0');
   const menuText = await page.locator('#screen-menu').innerText();
   check('menu title is THE AMBER DIG', /AMBER/.test(menuText) && /DIG/.test(menuText));
   check('no engine or version text on the menu', !/three\.js|0\.2\.0/i.test(menuText));
   check('12 dig cards', await page.locator('.dig-card').count() === 12);
   check('primary action is Take up the brush',
     /Take up the brush/.test(await page.locator('#btn-play').innerText()));
+  check('menu fits 720p without scrolling (M5)',
+    await page.evaluate(() => {
+      const el = document.querySelector('.panel-menu');
+      return el.scrollHeight <= el.clientHeight + 2 &&
+        el.getBoundingClientRect().bottom <= window.innerHeight;
+    }));
   check('later digs sealed before unlock',
     await page.locator('.dig-card:disabled').count() === 11);
 
@@ -176,6 +182,14 @@ try {
   check('complete screen shows', inf.screen === 'complete');
   check('music lifted and earth cleared by the win',
     result.clearedFrac === 1 && result.musicIntensity > 0.9, JSON.stringify(result));
+  check('complete card sits to the side, skeleton on show (M5)',
+    await page.evaluate(() => {
+      const r = document.querySelector('#screen-complete .panel').getBoundingClientRect();
+      return r.left > window.innerWidth * 0.45;
+    }));
+  check('complete score reconciles dig work + last light (M5)',
+    /dig work \d+ \+ last light \d+/.test(
+      await page.locator('#complete-score').innerText()));
   check('complete rank is S',
     (await page.locator('#complete-rank').innerText()).trim() === 'S');
   check('best saved and dig 2 unlocked', inf.unlocked >= 2 &&

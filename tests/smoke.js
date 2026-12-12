@@ -1,4 +1,4 @@
-// The Amber Dig v0.4.0 — smoke tests for the pure sim (physics.js).
+// The Amber Dig v0.5.0 — smoke tests for the pure sim (physics.js).
 // Run: node tests/smoke.js
 import {
   VERSION, TOOLS, MAX_CRACKS, LEVELS, levelById, createRun, startRun,
@@ -13,7 +13,7 @@ function check(name, cond, extra) {
 }
 
 console.log('smoke: The Amber Dig ' + VERSION);
-check('version is 0.3.0', VERSION === '0.4.0', VERSION);
+check('version is 0.3.0', VERSION === '0.5.0', VERSION);
 check('12 digs defined (M2)', LEVELS.length === 12);
 check('tools are brush/chisel/mark/strut', TOOLS.join(',') === 'brush,chisel,mark,strut');
 check('two cracks ruin the dig', MAX_CRACKS === 2);
